@@ -4,7 +4,7 @@ var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
 // index.js
-var VERSION = "82.50.0";
+var VERSION = "82.51.0";
 var CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
@@ -63,7 +63,7 @@ var SYNTH_MASTERS = {
   kultura: { dir: "hls2/russia_k", ladder: [[1, 397], [2, 765], [3, 2273], [4, 3776], [5, 6907]] },
   spb: { dir: "hls2/ext_spbtv", ladder: [[1, 712], [2, 1302], [3, 1955], [4, 2847], [5, 8379]] },
   karusel: { dir: "hls2/karusel", ladder: [[1, 717], [2, 1304], [3, 1971]] },
-  soloviev: { dir: "hls/solovievlive", ladder: [[1, 741], [2, 1372], [3, 2022], [4, 3067], [6, 8324]] }
+  soloviev: { dir: "hls/solovievlive", ladder: [[1, 741], [2, 1372], [3, 2022], [4, 3067]] }   // 29.11.2026: ступень 6 (8 Мбит/с) у smotrim отдаёт 404
 };
 var CINERAMA_MIRRORS = ["cache1", "stream3", "stream1", "stream8"];   // 24.11.2026: stream8 переадресует на заглушку cache1/blocked и для домашних адресов; cache1 отдаёт каналы напрямую и быстро   // 23.11.2026: порядок предпочтения для зрителя (см. fetchCinerama)
 var CINERAMA_PATH = {
