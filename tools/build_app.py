@@ -138,8 +138,17 @@ function stop(){clearTimeout(preT);if(window.MP2Audio)MP2Audio.detach();if(hls){
 function streamUrl(c){return PROXIES[pxi%PROXIES.length]+'/stream?channel='+c.i}
 function nextProxy(){pxFail[pxi%PROXIES.length]=Date.now();for(var i=1;i<=PROXIES.length;i++){var j=(pxi+i)%PROXIES.length;if(!pxFail[j]||Date.now()-pxFail[j]>90000){pxi+=i;return}}pxi++}
 function err(box){var o=document.createElement('div');o.className='ov';o.innerHTML='<div style="font-size:30px">⚠</div><div></div><button type="button"></button>';o.children[1].textContent=T.err;o.children[2].textContent=T.retry;o.children[2].onclick=function(){start(cur)};box.appendChild(o)}
+/* 29.11.2026: каналы без рабочего источника (fs.uplink.kz 403 с 23.11) — вместо плеера сообщение и похожие каналы, поток не запрашивается.
+   Когда источник заработает, убрать канал из OFF (на сайте — assets/offline.js). */
+var OFF={rentv:['sts','tnt'],pyatnica:['sts','tnt'],matchtv:['vijuSport']};
+function offline(box,c){var ru=['ru','uk','bg'].indexOf(lc)>=0||!THANK[lc];var o=document.createElement('div');o.className='ov';var t=document.createElement('div');
+  t.textContent=ru?c.n+' временно недоступен: источник трансляции не отвечает. Пока можно посмотреть:':c.n+' is temporarily unavailable: its stream source is not responding. Watch meanwhile:';o.appendChild(t);
+  var w=document.createElement('div');w.style.cssText='display:flex;gap:8px;flex-wrap:wrap;justify-content:center';
+  OFF[c.i].forEach(function(id){var a=D.filter(function(x){return x.i===id})[0];if(!a)return;var b=document.createElement('button');b.type='button';b.textContent=a.n;b.onclick=function(){open(id)};w.appendChild(b)});
+  o.appendChild(w);box.appendChild(o)}
 function start(c,tries){
   stop();tries=tries||0;var box=$('box');box.setAttribute('data-name',c.n);
+  if(OFF[c.i]){offline(box,c);return}
   var url=streamUrl(c);
   var ld=document.createElement('div');ld.className='ov';ld.style.pointerEvents='none';ld.innerHTML='<div class="sp"></div><div>'+T.load+'</div>';
   var v=document.createElement('video');v.controls=true;v.autoplay=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.setAttribute('x-webkit-airplay','allow');vidEl=v;box.appendChild(v);box.appendChild(ld);
