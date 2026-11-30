@@ -9,7 +9,7 @@
   'use strict';
   if (window.__rtvMon) return; window.__rtvMon = 1;
   var DNT = navigator.doNotTrack === '1' || window.doNotTrack === '1';
-  var ENDPOINT = 'https://rtv-monitor.dyaltd.workers.dev/r', TIMEOUT_MS = 40000, ALT_TIMEOUT_MS = 25000, MAX_REPORTS = 8, sent = 0;
+  var ENDPOINT = 'https://rtv-monitor.dyaltd.workers.dev/r', TIMEOUT_MS = 40000, ALT_TIMEOUT_MS = 15000, MAX_REPORTS = 8, sent = 0;
   var ALTS = { perviy: 2, spb: 1, muzykaPervogo: 1, rossiya1: 1, rossiya24: 2, ntv: 2, tvc: 1, kultura: 1, karusel: 1, domkino: 1, zvezda: 1, muztv: 1, rtrEuro: 1, rtrUsa: 1, sts: 1, tv3: 1 };   // число запасных источников (как в ALT_CHAINS воркера)
   var KEYA = 'rtv_alt', TTL = 6 * 3600e3, MAX_SW = 4, sw = 0;
   var UA = navigator.userAgent || '';
@@ -17,7 +17,7 @@
   var DEV = /SmartTV|SMART-TV|Tizen|Web0S|WebOS|HbbTV|NetCast|AppleTV|BRAVIA/i.test(UA) ? 'tv' : /iPhone|iPad|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'ios' : /Android/.test(UA) ? 'android' : 'desktop';
   var tg = window.Telegram && Telegram.WebApp && Telegram.WebApp.platform && Telegram.WebApp.platform !== 'unknown';
   var BR = tg ? 'tg' : /Edg\//.test(UA) ? 'edge' : /Firefox|FxiOS/.test(UA) ? 'firefox' : /Chrome|CriOS/.test(UA) ? 'chrome' : /Safari/.test(UA) ? 'safari' : 'other';
-  function consented() { if (SRC === 'app') return true; if (window.rtvConsentGranted) return !!window.rtvConsentGranted(); try { return localStorage.getItem('rtv_consent') === '1'; } catch (e) { return false; } }   // на сайте — только после «Согласен» (с 18.11.2026); в мини-аппе окна согласия нет
+  function consented() { if (SRC === 'app') return true; if (window.rtvAnalyticsAllowed) return !!window.rtvAnalyticsAllowed(); if (window.rtvConsentGranted) return !!window.rtvConsentGranted(); try { return localStorage.getItem('rtv_consent') === '1'; } catch (e) { return false; } }   // на сайте — только после «Согласен» (с 18.11.2026); в мини-аппе окна согласия нет
   function send(p) {
     if (DNT || sent >= MAX_REPORTS || !consented()) return; sent++;
     p.s = SRC; p.d = DEV; p.b = BR;
@@ -40,7 +40,7 @@
     if (cur && cur.timer) clearTimeout(cur.timer);
     var alt = altOf(url);
     var a = cur = { ch: ch, url: url, alt: alt, w: hostOf(url) + (alt ? ':a' + alt : ''), hls: hls || null, video: video || null, t0: Date.now(), done: false, played: false, dropped: false, fh: '' };
-    a.timer = setTimeout(function () { fail(a, 'timeout', 0, ''); }, ALTS[ch] ? ALT_TIMEOUT_MS : TIMEOUT_MS);   // 23.11.2026: где есть запасной источник, ждём 25 с, а не 40: средний первый кадр 4-9 с, а за 40 с зритель уходит
+    a.timer = setTimeout(function () { fail(a, 'timeout', 0, ''); }, ALTS[ch] ? ALT_TIMEOUT_MS : TIMEOUT_MS);   // 30.11.2026: 15 с вместо 25 — у cinerama в дорогих странах медиана первого кадра 10-12 с, а 25 с ожидания теряют зрителя. // 23.11.2026: где есть запасной источник, ждём 25 с, а не 40: средний первый кадр 4-9 с, а за 40 с зритель уходит
   }
   function ok(a) {
     if (!a || a.done) return; a.done = true; a.played = true; clearTimeout(a.timer);
