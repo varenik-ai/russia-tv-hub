@@ -4,7 +4,7 @@ var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
 // index.js
-var VERSION = "82.51.0";
+var VERSION = "82.52.0";
 var CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
@@ -149,6 +149,11 @@ var ALT_CHAINS = {
 // чтобы зритель не ждал провала основного. В остальных странах (Германия 96% / 86%, Литва 98% / 95%, Молдова 94% / 97%) порядок прежний.
 var GEO_ALT_FIRST_CC = ["EE", "FR", "UA"];
 var GEO_ALT_FIRST_CH = { rossiya1: 1, rossiya24: 1, rtrEuro: 1, rtrUsa: 1, kultura: 1, karusel: 1 };
+// 30.11.2026: страны с дорогой рекламой (TIER_A в assets/ads.js сайта + BE, FI): Первый и НТВ сразу с первого запасного (cinerama).
+// Мониторинг 23-30.11 по этим странам, медиана времени до первого кадра: Первый thestream 37 с / cinerama 12 с, НТВ 20 с / 10 с;
+// за 10 с стартовало 10% / 42% и 24% / 49%. Порядок обмена как у GEO_ALT_FIRST_*: alt=0 — запасной, alt=1 — основной, дальше цепочка как была.
+var GEO_FAST_CC = ["US", "CA", "GB", "IE", "AU", "NZ", "DE", "AT", "CH", "FR", "NL", "SE", "NO", "DK", "PL", "ES", "IT", "BG", "BE", "FI"];
+var GEO_FAST_CH = { perviy: 1, ntv: 1 };
 var STITCHED_MASTERS = {  };
 var UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 // <receiver-html>
@@ -206,7 +211,7 @@ var index_default = {
       }
       let altN = parseInt(url.searchParams.get("alt") || "0", 10);
       let geoMain = false;   // 23.11.2026 (82.47.0): в EE/FR/UA alt=0 — первый запасной, alt=1 — основной источник (раньше alt=1 давал тот же запасной и переключения не было)
-      if (GEO_ALT_FIRST_CH[channel] && request.cf && GEO_ALT_FIRST_CC.includes(request.cf.country)) { if (altN === 0) altN = 1; else if (altN === 1) { altN = 0; geoMain = true; } }
+      if (request.cf && ((GEO_ALT_FIRST_CH[channel] && GEO_ALT_FIRST_CC.includes(request.cf.country)) || (GEO_FAST_CH[channel] && GEO_FAST_CC.includes(request.cf.country)))) { if (altN === 0) altN = 1; else if (altN === 1) { altN = 0; geoMain = true; } }
       if (altN > 0 && ALT_CHAINS[channel] && ALT_CHAINS[channel][altN - 1]) {
         const [at, av] = ALT_CHAINS[channel][altN - 1];
         const ar = at === "dir" ? new Response(av, { headers: { ...CORS, "Content-Type": "application/vnd.apple.mpegurl", "Cache-Control": "no-store" } }) : at === "ts" ? await fetchPlaylistOnly(`https://streaming.thestream.cyou/live/${av}.m3u8`, url.origin) : at === "url" ? await fetchPlaylistOnly(av, url.origin) : await fetchCinerama(av, url.origin, ALT_CHAINS[channel][altN - 1][2] || EU_MIRRORS);
