@@ -14,7 +14,7 @@ html=r'''<!doctype html>
 <script src="player-ui.js?v=4"></script>
 <script src="mp2-decoder.js?v=1"></script>
 <script src="mp2-audio.js?v=2"></script>
-<script src="monitor.js?v=17"></script>
+<script src="monitor.js?v=18"></script>
 <script>
 /* Меньше запросов к воркерам: hls.js обновляет плейлист прямо у источника, а не через воркер (/playlist?url=...).
    Только для источников с открытым CORS. v3: при ошибке или зависании источник отключается на 2 минуты, потом снова пробуем;
@@ -120,7 +120,7 @@ var IOS=/iPhone|iPad|iPod/.test(navigator.userAgent);
 /* 20.11.2026: у СТС, РЕН ТВ, Пятницы!, Матч ТВ (fs.uplink.kz) звук MPEG Audio Layer II (mp2), а не AAC. iPhone/iPad (и встроенный плеер, и MediaSource) его не декодируют:
    видео идёт ~6 с, затем «Media failed to decode» (тест на iPhone, ios-test.html). Поэтому на iOS эти каналы идут через hls.js без звуковой дорожки,
    а звук mp2 декодируется на JS и играет через WebAudio (mp2-audio.js, mp2-decoder.js). */
-var MP2=['rentv','pyatnica','matchtv','kinohit','kinosvidanie','mult','tv3'],IOSX=IOS||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+var MP2=['kinohit','kinosvidanie','mult']   /* 02.12.2026: РЕН ТВ, Матч ТВ, Пятница, ТВ-3 теперь со звуком AAC (Ростелеком) */,IOSX=IOS||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function ext(u){if(tg&&tg.openLink){try{tg.openLink(u);return}catch(e){}}window.open(u,'_blank')}
 function toast(t){var d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(function(){d.remove()},4500)}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -140,12 +140,12 @@ function nextProxy(){pxFail[pxi%PROXIES.length]=Date.now();for(var i=1;i<=PROXIE
 function err(box){var o=document.createElement('div');o.className='ov';o.innerHTML='<div style="font-size:30px">⚠</div><div></div><button type="button"></button>';o.children[1].textContent=T.err;o.children[2].textContent=T.retry;o.children[2].onclick=function(){start(cur)};box.appendChild(o)}
 /* 29.11.2026: каналы без рабочего источника (fs.uplink.kz 403 с 23.11) — вместо плеера сообщение и похожие каналы, поток не запрашивается.
    Когда источник заработает, убрать канал из OFF (на сайте — assets/offline.js). */
-var OFF={rentv:['sts','tnt','pyatnica'],matchtv:['vijuSport']};
+var OFF={};   /* 02.12.2026: РЕН ТВ и Матч ТВ снова работают (Ростелеком); формат: id:['похожий1','похожий2'] */
 /* 01.12.2026: официальный встраиваемый плеер Rutube (как на сайте, assets/offline.js): RT_MAIN — сразу вместо нашего плеера (Пятница!),
    RT_FB — если наш поток не дал кадра за 25 с, показывается эфир Rutube. */
-var RT_MAIN={pyatnica:'9f87a9a0cecbe773be6fddcbd93585ac'},RT_FB={soloviev:'c9b87c0b00cfff9b37f95b9c8e4eed42',mir:'afef67d151b5a607dee1ef0aa299a52c',tnt:'546602986e6a424d74d594876ddb3f04',moskva24:'ca70d39eba2e8771358bbcb4bfbad860',
+var RT_MAIN={},RT_FB={pyatnica:'9f87a9a0cecbe773be6fddcbd93585ac',soloviev:'c9b87c0b00cfff9b37f95b9c8e4eed42',mir:'afef67d151b5a607dee1ef0aa299a52c',tnt:'546602986e6a424d74d594876ddb3f04',moskva24:'ca70d39eba2e8771358bbcb4bfbad860',
   rossiya1:'2742a3c42be661ea732705f80adb7bdd',rossiya24:'ad6ba2e9e587406b29978b861b7b7dd1',kultura:'d0c0d69362edfbe706cb82d973439bb5',zvezda:'5ab908fccfac5bb43ef2b1e4182256b0',tv3:'7bf12d9c050f9a7ef3728db5730432ae',muztv:'df6fe73494a26f74da51573fd97b9baa'},
-  RT_LONG={rossiya1:1,rossiya24:1,kultura:1,zvezda:1,muztv:1},fbT=0;   /* 01.12.2026: у каналов со своими запасными HLS-источниками Rutube — второй запасной, через 55 с */
+  RT_LONG={rossiya1:1,rossiya24:1,kultura:1,zvezda:1,muztv:1,tnt:1,mir:1,tv3:1},fbT=0;   /* 01.12.2026: у каналов со своими запасными HLS-источниками Rutube — второй запасной, через 55 с */
 function rutube(box,id){box.innerHTML='';var f=document.createElement('iframe');f.src='https://rutube.ru/play/embed/'+id;f.setAttribute('allow','clipboard-write; autoplay; fullscreen; picture-in-picture; encrypted-media');f.setAttribute('allowfullscreen','');f.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;background:#000';box.appendChild(f);var n=0;f.addEventListener('load',function(){var iv=setInterval(function(){try{f.contentWindow.postMessage(JSON.stringify({type:'player:play',data:{}}),'*')}catch(e){}if(++n>10)clearInterval(iv)},700)})}
 function offline(box,c){var ru=['ru','uk','bg'].indexOf(lc)>=0||!THANK[lc];var o=document.createElement('div');o.className='ov';var t=document.createElement('div');
   t.textContent=ru?c.n+' временно недоступен: источник трансляции не отвечает. Пока можно посмотреть:':c.n+' is temporarily unavailable: its stream source is not responding. Watch meanwhile:';o.appendChild(t);
