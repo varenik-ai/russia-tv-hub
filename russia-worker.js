@@ -4,16 +4,16 @@ var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
 // index.js
-var VERSION = "82.58.0";
+var VERSION = "82.59.0";
 var CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
   "Access-Control-Allow-Headers": "*"
 };
 var STREAMS = {
-  perviy: "https://zabava-htlive.cdn.ngenix.net/hls/CH_1TVSD/variant.m3u8",   // 02.12.2026: Ростелеком (Wink OTT): федеральные каналы без шифрования, CORS *, звук AAC, 800x450; проверено из 15 стран
+  perviy: "https://streaming.thestream.cyou/live/210.m3u8",
   rossiya1: "https://stream.smotrim.ru/hls2/russia_hd/playlist_2.m3u8",
-  ntv: "https://zabava-htlive.cdn.ngenix.net/hls/CH_NTV/variant.m3u8",   // настоящий НТВ (thestream 213 — «НТВ Мир»)
+  ntv: "https://streaming.thestream.cyou/live/213.m3u8",
   pyatyy: "https://cdn4.skygo.mn/live/disk1/Channel_5/HLSv3-FTA/Channel_5.m3u8",
   tvc: "https://tvc-hls.cdnvideo.ru/tvc-res/smil:vd9221.smil/playlist.m3u8",
   muztv: "https://streaming.thestream.cyou/live/618.m3u8",
@@ -35,15 +35,15 @@ var STREAMS = {
   bober: "https://fs.uplink.kz/bober/mono.m3u8?token=onlinetv",
   stranafm: "https://live-stranafm.cdnvideo.ru/stranafm/smil:stranafm.smil/playlist.m3u8",
   vestifm: "https://stream.smotrim.ru/hls2/vesti_fm/playlist_4.m3u8",
-  tnt: "https://zabava-htlive.cdn.ngenix.net/hls/CH_TNT/variant.m3u8",
+  tnt: "https://streaming.thestream.cyou/live/38.m3u8",
   sts: "https://streaming.thestream.cyou/live/296.m3u8",   // 24.11.2026: СТС на thestream (кадр проверен, логотип СТС; 640x360, звук AAC — на iPhone без mp2-обхода); fs.uplink.kz с 23.11 отвечает 403 — оставлен запасным (ALT_CHAINS)   // 19.11.2026: СТС, РЕН ТВ, Матч ТВ, Пятница! — международные версии на том же CDN, что ТНТ4 и Карусель
-  rentv: "https://zabava-htlive.cdn.ngenix.net/hls/CH_RENTV/variant.m3u8",
-  matchtv: "https://zabava-htlive.cdn.ngenix.net/hls/CH_MATCHTV/variant.m3u8",
-  pyatnica: "https://zabava-htlive.cdn.ngenix.net/hls/CH_PYATNIZZA/variant.m3u8",
+  rentv: "https://fs.uplink.kz/ren/mono.m3u8?token=onlinetv",   // источника нет; на сайте и в мини-аппе — сообщение «недоступен»
+  matchtv: "https://fs.uplink.kz/match/mono.m3u8?token=onlinetv",
+  pyatnica: "https://fs.uplink.kz/bolshaya_pyatnica/mono.m3u8?token=onlinetv",   // на сайте и в мини-аппе — официальный эфир Rutube
   kinohit: "https://flussonic.mkpnet.ru/tv-513b9c22f4277475/video.m3u8",
   kinosvidanie: "https://flussonic.mkpnet.ru/tv-be2ba983babad866/video.m3u8",
   mult: "https://flussonic.mkpnet.ru/tv-c8b065a591077c26/video.m3u8",
-  tv3: "https://zabava-htlive.cdn.ngenix.net/hls/CH_TV3/variant.m3u8",
+  tv3: "https://stream3.cinerama.uz/1435/tracks-v1a1/mono.m3u8",   // 01.12.2026: на сайте и в мини-аппе ТВ-3 — официальный эфир Rutube (cinerama почти не отдаёт видео)
   soloviev: "https://stream.smotrim.ru/hls/solovievlive/playlist_3.m3u8",
   domkino: "https://streaming.thestream.cyou/live/44-req_offset_28000000-req_window_0-1k_v5.m3u8",
   kinokomediya: "https://cityeden.catcast.tv/content/41331/index.m3u8",
@@ -127,28 +127,25 @@ function isEuRequest(request, url) {
 // Мониторинг (rtv-monitor) показал, что у части зрителей из Германии, Греции, Эстонии, Болгарии и Македонии основной источник не открывается;
 // monitor.js на странице при сбое сам просит следующий источник. ["ts", id] — streaming.thestream.cyou/live/<id>.m3u8, ["cin", путь] — cinerama.uz.
 var ALT_CHAINS = {
-  perviy: [["ts", 210], ["cin", "1214/tracks-v1a1/mono.m3u8"]],   // 02.12.2026: основной Ростелеком; mkpnet убран
+  perviy: [["cin", "1214/tracks-v1a1/mono.m3u8"]],
   spb: [["dir", "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=5690000,AVERAGE-BANDWIDTH=4550000,RESOLUTION=1280x720,CODECS=\"avc1.4d402a,mp4a.40.2\"\nhttps://live-topspb-geo.cdnvideo.ru/topspb-m4f/m4f-stream/tracks-v2a1/mono.ts.m3u8?hls_proxy_host=e4d0b9ee2560c8d72aceda831ebde9ea\n#EXT-X-STREAM-INF:BANDWIDTH=2970000,AVERAGE-BANDWIDTH=2370000,RESOLUTION=640x360,CODECS=\"avc1.4d401f,mp4a.40.2\"\nhttps://live-topspb-geo.cdnvideo.ru/topspb-m4f/m4f-stream/tracks-v3a1/mono.ts.m3u8?hls_proxy_host=e4d0b9ee2560c8d72aceda831ebde9ea\n"]],   // 19.11.2026: официальный поток телеканала (плеер на tvspb.ru/live, cdnvideo); воркер отдаёт готовый мастер с прямыми ссылками: из дата-центров Cloudflare cdnvideo отвечает 403, зритель берёт плейлисты и сегменты напрямую (CORS открыт, хеш hls_proxy_host постоянный)
   muzykaPervogo: [["url", "https://fs.uplink.kz/muzyka_pervogo/mono.m3u8?token=onlinetv"]],   // 19.11.2026: запасной источник (тот же CDN, что у Карусели и ТНТ4)
   rossiya1: [["cin", "1020/tracks-v1a1/mono.m3u8"]],
-  sts: [["redir", "https://zabava-htlive.cdn.ngenix.net/hls/CH_STS/variant.m3u8"]],   // 02.12.2026: Ростелеком вместо mkpnet
-  tv3: [["cin", "1435/tracks-v1a1/mono.m3u8"], ["cin", "1446/tracks-v1a1/mono.m3u8"]],   // 01.12.2026: основной mkpnet   // ТВ-3 International   // 23.11.2026: убран thestream 211 — это международная «Россия РТР» (другой эфир и логотип), а не «Россия 1»; cinerama 1020 — тот же эфир «Россия 1»
-  rossiya24: [["ts", 30], ["redir", "https://zabava-htlive.cdn.ngenix.net/hls/CH_RUSSIA24/variant.m3u8"], ["cin", "1021/tracks-v1a1/mono.m3u8"]],   // 02.12.2026: + Ростелеком
-  ntv: [["ts", 213], ["cin", "1023/tracks-v1a1/mono.m3u8"], ["cin", "1434/tracks-v1a1/mono.m3u8"]],   // 02.12.2026: основной Ростелеком
-  tvc: [["redir", "https://zabava-htlive.cdn.ngenix.net/hls/CH_TVC/variant.m3u8"], ["cin", "1025/tracks-v1a1/mono.m3u8"], ["cin", "1281/tracks-v1a1/mono.m3u8"]],   // 02.12.2026: Ростелеком вместо mkpnet
+  tv3: [["cin", "1446/tracks-v1a1/mono.m3u8"]],   // 01.12.2026: основной mkpnet   // ТВ-3 International   // 23.11.2026: убран thestream 211 — это международная «Россия РТР» (другой эфир и логотип), а не «Россия 1»; cinerama 1020 — тот же эфир «Россия 1»
+  rossiya24: [["ts", 30], ["cin", "1021/tracks-v1a1/mono.m3u8"]],   // 02.12.2026: + Ростелеком
+  ntv: [["cin", "1023/tracks-v1a1/mono.m3u8"], ["cin", "1434/tracks-v1a1/mono.m3u8"]],
+  tvc: [["cin", "1025/tracks-v1a1/mono.m3u8"], ["cin", "1281/tracks-v1a1/mono.m3u8"]],   // 02.12.2026: Ростелеком вместо mkpnet
   rtrEuro: [["ts", 211]],   // 19.11.2026: 22% неудач (smotrim не открывается у части провайдеров Эстонии и др.); 211 — международная версия «Россия РТР» на thestream
   rtrUsa: [["ts", 211]],
   kultura: [["cin", "1048/tracks-v1a1/mono.m3u8"]],
-  karusel: [["ts", 232], ["redir", "https://zabava-htlive.cdn.ngenix.net/hls/CH_KARUSEL/variant.m3u8"]],
+  karusel: [["ts", 232]],
   domkino: [["cin", "1054/tracks-v1a1/mono.m3u8"]],
-  zvezda: [["ts", 748], ["url", "https://tvzvezda.bonus-tv.ru/cdn/tvzvezda/playlist.m3u8"], ["redir", "https://zabava-htlive.cdn.ngenix.net/hls/CH_ZVEZDA/variant.m3u8"]],
-  muztv: [["redir", "https://zabava-htlive.cdn.ngenix.net/hls/CH_MUZTV/variant.m3u8"], ["cin", "1200/tracks-v1a1/mono.m3u8"]],
-  pyatyy: [["redir", "https://zabava-htlive.cdn.ngenix.net/hls/CH_5TV/variant.m3u8"]],
+  zvezda: [["ts", 748], ["url", "https://tvzvezda.bonus-tv.ru/cdn/tvzvezda/playlist.m3u8"]],
+  muztv: [["cin", "1200/tracks-v1a1/mono.m3u8"]],
   kinohit: [["cin", "1055/tracks-v1a1/mono.m3u8"]],
   kinosvidanie: [["cin", "1203/tracks-v1a1/mono.m3u8"]],
   mult: [["cin", "1246/tracks-v1a1/mono.m3u8"]],
-  tnt: [["ts", 38]],
-  mir: [["redir", "https://zabava-htlive.cdn.ngenix.net/hls/CH_MIR/variant.m3u8"]]
+  tnt: [],
 };
 // 23.11.2026: в этих странах stream.smotrim.ru у большинства зрителей не открывается (мониторинг 17-23.11, каналы smotrim: основной источник / запасной):
 // Эстония 14% / 93% успешных запусков, Франция 58% / 98%, Украина 79% / 93%. Там сразу отдаём первый запасной источник из ALT_CHAINS (как при ?alt=1),
@@ -163,7 +160,7 @@ var GEO_FAST_CH = {};   // 01.12.2026: отключено — 30.11 с cinerama 
 var STITCHED_MASTERS = {  };
 // 02.12.2026: Ростелеком (zabava-htlive.cdn.ngenix.net) отдаёт дата-центрам Cloudflare заглушку zabava-block-htvod, а домашним адресам — эфир.
 // Поэтому воркер не забирает плейлист сам, а отвечает переадресацией 302 (с CORS) прямо на плейлист Ростелекома; дальше плеер ходит туда напрямую (CORS *).
-var REDIRECT_CH = { perviy: 1, ntv: 1, tnt: 1, rentv: 1, matchtv: 1, pyatnica: 1, tv3: 1 };
+var REDIRECT_CH = {};   // 01.12.2026 (вечер): ОТКЛЮЧЕНО — Ростелеком показывает зрителям за пределами РФ заставку «Wink ещё не показывает видео на этой территории» (мониторинг: почти все хосты zabava-block-htvod)
 function redirectTo(u) { return new Response(null, { status: 302, headers: { ...CORS, "Location": u, "Cache-Control": "no-store" } }); }
 var UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 // <receiver-html>
