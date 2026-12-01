@@ -4,7 +4,7 @@ var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
 // index.js
-var VERSION = "82.55.0";
+var VERSION = "82.56.0";
 var CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
@@ -88,7 +88,7 @@ var CINERAMA_PATH = {
   unikum: "1033/tracks-v1a1/mono.m3u8",
   vijuSport: "1229/tracks-v1a1/mono.m3u8",
   m1mma: "1226/mono.m3u8",
-  domkino: "1054/tracks-v1a1/mono.m3u8",
+  // 01.12.2026: Дом кино основной — thestream 44 (STREAMS), cinerama 1054 — запасной (stream3 отдаёт сегмент 1,3 МБ за 60-80 с)
   priklyucheniya: "1420/tracks-v1a1/mono.m3u8",
   ryzhiy: "1407/tracks-v1a1/mono.m3u8",
   tochka: "1031/tracks-v1a1/mono.m3u8",
@@ -141,7 +141,7 @@ var ALT_CHAINS = {
   rtrUsa: [["ts", 211]],
   kultura: [["cin", "1048/tracks-v1a1/mono.m3u8"]],
   karusel: [["ts", 232]],
-  domkino: [["ts", 44]],
+  domkino: [["cin", "1054/tracks-v1a1/mono.m3u8"]],
   zvezda: [["ts", 748], ["url", "https://tvzvezda.bonus-tv.ru/cdn/tvzvezda/playlist.m3u8"]],   // 01.12.2026: + tvzvezda.bonus-tv.ru (CORS для russian-tv.com и github.io, кадр с логотипом «Звезды»)
   muztv: [["cin", "1200/tracks-v1a1/mono.m3u8"]]
 };
