@@ -4,16 +4,16 @@ var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
 // index.js
-var VERSION = "82.57.0";
+var VERSION = "82.58.0";
 var CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
   "Access-Control-Allow-Headers": "*"
 };
 var STREAMS = {
-  perviy: "https://streaming.thestream.cyou/live/210.m3u8",
+  perviy: "https://zabava-htlive.cdn.ngenix.net/hls/CH_1TVSD/variant.m3u8",   // 02.12.2026: Ростелеком (Wink OTT): федеральные каналы без шифрования, CORS *, звук AAC, 800x450; проверено из 15 стран
   rossiya1: "https://stream.smotrim.ru/hls2/russia_hd/playlist_2.m3u8",
-  ntv: "https://streaming.thestream.cyou/live/213.m3u8",
+  ntv: "https://zabava-htlive.cdn.ngenix.net/hls/CH_NTV/variant.m3u8",   // настоящий НТВ (thestream 213 — «НТВ Мир»)
   pyatyy: "https://cdn4.skygo.mn/live/disk1/Channel_5/HLSv3-FTA/Channel_5.m3u8",
   tvc: "https://tvc-hls.cdnvideo.ru/tvc-res/smil:vd9221.smil/playlist.m3u8",
   muztv: "https://streaming.thestream.cyou/live/618.m3u8",
@@ -35,15 +35,15 @@ var STREAMS = {
   bober: "https://fs.uplink.kz/bober/mono.m3u8?token=onlinetv",
   stranafm: "https://live-stranafm.cdnvideo.ru/stranafm/smil:stranafm.smil/playlist.m3u8",
   vestifm: "https://stream.smotrim.ru/hls2/vesti_fm/playlist_4.m3u8",
-  tnt: "https://streaming.thestream.cyou/live/38.m3u8",   // 23.11.2026: ТНТ (основной, не ТНТ4) — тот же источник, что у Первого и НТВ; прежний fs.uplink.kz/tnt4 отвечает 403
+  tnt: "https://zabava-htlive.cdn.ngenix.net/hls/CH_TNT/variant.m3u8",
   sts: "https://streaming.thestream.cyou/live/296.m3u8",   // 24.11.2026: СТС на thestream (кадр проверен, логотип СТС; 640x360, звук AAC — на iPhone без mp2-обхода); fs.uplink.kz с 23.11 отвечает 403 — оставлен запасным (ALT_CHAINS)   // 19.11.2026: СТС, РЕН ТВ, Матч ТВ, Пятница! — международные версии на том же CDN, что ТНТ4 и Карусель
-  rentv: "https://flussonic.mkpnet.ru/tv-44dfec2799c5738e/video.m3u8",   // 01.12.2026: flussonic.mkpnet.ru — открытые потоки провайдера (CORS *, без токена, кадр с логотипом проверен; 720x576, звук mp2)
-  matchtv: "https://flussonic.mkpnet.ru/tv-d3098523a4409835/video.m3u8",
-  pyatnica: "https://fs.uplink.kz/bolshaya_pyatnica/mono.m3u8?token=onlinetv",
+  rentv: "https://zabava-htlive.cdn.ngenix.net/hls/CH_RENTV/variant.m3u8",
+  matchtv: "https://zabava-htlive.cdn.ngenix.net/hls/CH_MATCHTV/variant.m3u8",
+  pyatnica: "https://zabava-htlive.cdn.ngenix.net/hls/CH_PYATNIZZA/variant.m3u8",
   kinohit: "https://flussonic.mkpnet.ru/tv-513b9c22f4277475/video.m3u8",
   kinosvidanie: "https://flussonic.mkpnet.ru/tv-be2ba983babad866/video.m3u8",
   mult: "https://flussonic.mkpnet.ru/tv-c8b065a591077c26/video.m3u8",
-  tv3: "https://flussonic.mkpnet.ru/tv-b9ddf7deb3d25757/video.m3u8",
+  tv3: "https://zabava-htlive.cdn.ngenix.net/hls/CH_TV3/variant.m3u8",
   soloviev: "https://stream.smotrim.ru/hls/solovievlive/playlist_3.m3u8",
   domkino: "https://streaming.thestream.cyou/live/44-req_offset_28000000-req_window_0-1k_v5.m3u8",
   kinokomediya: "https://cityeden.catcast.tv/content/41331/index.m3u8",
@@ -108,11 +108,9 @@ var CINERAMA_PATH = {
 // 13.11.2026: в Болгарии (cf.country = BG) не открывается stream.smotrim.ru (проверено из браузера зрителя на /diag/), поэтому для этих каналов там отдаём
 // запасной источник cinerama (один поток без ступеней). Только Болгария: из Нидерландов cinerama отдаёт 64-134 КБ/с при нужных ~340 КБ/с, а smotrim быстрый (0,6 с на сегмент).
 // Принудительно: ?eu=1 (для проверки и для /stream-q). Если у cinerama нет ответа, выдаётся обычный источник.
-var EU_ALT = {
-  ntv: "1023/tracks-v1a1/mono.m3u8",
+var EU_ALT = {   // 02.12.2026: ntv и tvc убраны — у них хорошие основные источники, а cinerama почти не отдаёт видео
   rossiya1: "1020/tracks-v1a1/mono.m3u8",
   rossiya24: "1021/tracks-v1a1/mono.m3u8",
-  tvc: "1025/tracks-v1a1/mono.m3u8",
   kultura: "1048/tracks-v1a1/mono.m3u8"
 };
 var EU_MIRRORS = ["cache1", "stream3", "stream1", "stream8"];
@@ -129,26 +127,28 @@ function isEuRequest(request, url) {
 // Мониторинг (rtv-monitor) показал, что у части зрителей из Германии, Греции, Эстонии, Болгарии и Македонии основной источник не открывается;
 // monitor.js на странице при сбое сам просит следующий источник. ["ts", id] — streaming.thestream.cyou/live/<id>.m3u8, ["cin", путь] — cinerama.uz.
 var ALT_CHAINS = {
-  perviy: [["url", "https://flussonic.mkpnet.ru/tv-4f9598ab5f91dca4/video.m3u8"], ["cin", "1214/tracks-v1a1/mono.m3u8"]],   // 01.12.2026: + mkpnet первым запасным, убран fs.uplink.kz (403)   // 24.11.2026: + Первый канал HD на cinerama (кадр проверен) первым; «Первый канал СНГ» на fs.uplink.kz (с 23.11 403) вторым
+  perviy: [["ts", 210], ["cin", "1214/tracks-v1a1/mono.m3u8"]],   // 02.12.2026: основной Ростелеком; mkpnet убран
   spb: [["dir", "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=5690000,AVERAGE-BANDWIDTH=4550000,RESOLUTION=1280x720,CODECS=\"avc1.4d402a,mp4a.40.2\"\nhttps://live-topspb-geo.cdnvideo.ru/topspb-m4f/m4f-stream/tracks-v2a1/mono.ts.m3u8?hls_proxy_host=e4d0b9ee2560c8d72aceda831ebde9ea\n#EXT-X-STREAM-INF:BANDWIDTH=2970000,AVERAGE-BANDWIDTH=2370000,RESOLUTION=640x360,CODECS=\"avc1.4d401f,mp4a.40.2\"\nhttps://live-topspb-geo.cdnvideo.ru/topspb-m4f/m4f-stream/tracks-v3a1/mono.ts.m3u8?hls_proxy_host=e4d0b9ee2560c8d72aceda831ebde9ea\n"]],   // 19.11.2026: официальный поток телеканала (плеер на tvspb.ru/live, cdnvideo); воркер отдаёт готовый мастер с прямыми ссылками: из дата-центров Cloudflare cdnvideo отвечает 403, зритель берёт плейлисты и сегменты напрямую (CORS открыт, хеш hls_proxy_host постоянный)
   muzykaPervogo: [["url", "https://fs.uplink.kz/muzyka_pervogo/mono.m3u8?token=onlinetv"]],   // 19.11.2026: запасной источник (тот же CDN, что у Карусели и ТНТ4)
   rossiya1: [["cin", "1020/tracks-v1a1/mono.m3u8"]],
-  sts: [["url", "https://flussonic.mkpnet.ru/tv-9cb92ea0862cd7b0/video.m3u8"]],   // 01.12.2026: mkpnet вместо fs.uplink.kz (403)   // 24.11.2026: прежний основной (международная версия, 720x576), если оживёт
+  sts: [["redir", "https://zabava-htlive.cdn.ngenix.net/hls/CH_STS/variant.m3u8"]],   // 02.12.2026: Ростелеком вместо mkpnet
   tv3: [["cin", "1435/tracks-v1a1/mono.m3u8"], ["cin", "1446/tracks-v1a1/mono.m3u8"]],   // 01.12.2026: основной mkpnet   // ТВ-3 International   // 23.11.2026: убран thestream 211 — это международная «Россия РТР» (другой эфир и логотип), а не «Россия 1»; cinerama 1020 — тот же эфир «Россия 1»
-  rossiya24: [["ts", 30], ["cin", "1021/tracks-v1a1/mono.m3u8"]],
-  ntv: [["url", "https://flussonic.mkpnet.ru/tv-1bc5d712ea5ace74/video.m3u8"], ["cin", "1023/tracks-v1a1/mono.m3u8"], ["cin", "1434/tracks-v1a1/mono.m3u8"]],   // 01.12.2026: + mkpnet первым запасным   // 24.11.2026: + НТВ Мир (международная версия, сетка может отличаться) — последним
-  tvc: [["url", "https://flussonic.mkpnet.ru/tv-b76bb5b80615eed6/video.m3u8"], ["cin", "1025/tracks-v1a1/mono.m3u8"], ["cin", "1281/tracks-v1a1/mono.m3u8"]],   // 01.12.2026: + mkpnet первым запасным   // 01.12.2026: основной снова cdnvideo   // 24.11.2026: второй поток ТВЦ на cinerama (кадр проверен)   // 23.11.2026: cdnvideo (tvc-hls.cdnvideo.ru) всю неделю 17-23.11 отдаёт 503 на плейлисты ступеней — запасным теперь та же cinerama, но с другим порядком зеркал (основной берёт stream1 первым)
+  rossiya24: [["ts", 30], ["redir", "https://zabava-htlive.cdn.ngenix.net/hls/CH_RUSSIA24/variant.m3u8"], ["cin", "1021/tracks-v1a1/mono.m3u8"]],   // 02.12.2026: + Ростелеком
+  ntv: [["ts", 213], ["cin", "1023/tracks-v1a1/mono.m3u8"], ["cin", "1434/tracks-v1a1/mono.m3u8"]],   // 02.12.2026: основной Ростелеком
+  tvc: [["redir", "https://zabava-htlive.cdn.ngenix.net/hls/CH_TVC/variant.m3u8"], ["cin", "1025/tracks-v1a1/mono.m3u8"], ["cin", "1281/tracks-v1a1/mono.m3u8"]],   // 02.12.2026: Ростелеком вместо mkpnet
   rtrEuro: [["ts", 211]],   // 19.11.2026: 22% неудач (smotrim не открывается у части провайдеров Эстонии и др.); 211 — международная версия «Россия РТР» на thestream
   rtrUsa: [["ts", 211]],
   kultura: [["cin", "1048/tracks-v1a1/mono.m3u8"]],
-  karusel: [["ts", 232]],
+  karusel: [["ts", 232], ["redir", "https://zabava-htlive.cdn.ngenix.net/hls/CH_KARUSEL/variant.m3u8"]],
   domkino: [["cin", "1054/tracks-v1a1/mono.m3u8"]],
-  zvezda: [["ts", 748], ["url", "https://tvzvezda.bonus-tv.ru/cdn/tvzvezda/playlist.m3u8"]],   // 01.12.2026: + tvzvezda.bonus-tv.ru (CORS для russian-tv.com и github.io, кадр с логотипом «Звезды»)
-  muztv: [["url", "https://flussonic.mkpnet.ru/tv-4a4cb3e0aac082c9/video.m3u8"], ["cin", "1200/tracks-v1a1/mono.m3u8"]],
-  pyatyy: [["url", "https://flussonic.mkpnet.ru/tv-a5ff8c7a86c8b951/video.m3u8"]],
+  zvezda: [["ts", 748], ["url", "https://tvzvezda.bonus-tv.ru/cdn/tvzvezda/playlist.m3u8"], ["redir", "https://zabava-htlive.cdn.ngenix.net/hls/CH_ZVEZDA/variant.m3u8"]],
+  muztv: [["redir", "https://zabava-htlive.cdn.ngenix.net/hls/CH_MUZTV/variant.m3u8"], ["cin", "1200/tracks-v1a1/mono.m3u8"]],
+  pyatyy: [["redir", "https://zabava-htlive.cdn.ngenix.net/hls/CH_5TV/variant.m3u8"]],
   kinohit: [["cin", "1055/tracks-v1a1/mono.m3u8"]],
   kinosvidanie: [["cin", "1203/tracks-v1a1/mono.m3u8"]],
-  mult: [["cin", "1246/tracks-v1a1/mono.m3u8"]]
+  mult: [["cin", "1246/tracks-v1a1/mono.m3u8"]],
+  tnt: [["ts", 38]],
+  mir: [["redir", "https://zabava-htlive.cdn.ngenix.net/hls/CH_MIR/variant.m3u8"]]
 };
 // 23.11.2026: в этих странах stream.smotrim.ru у большинства зрителей не открывается (мониторинг 17-23.11, каналы smotrim: основной источник / запасной):
 // Эстония 14% / 93% успешных запусков, Франция 58% / 98%, Украина 79% / 93%. Там сразу отдаём первый запасной источник из ALT_CHAINS (как при ?alt=1),
@@ -161,6 +161,10 @@ var GEO_ALT_FIRST_CH = { rossiya1: 1, rossiya24: 1, rtrEuro: 1, rtrUsa: 1, kultu
 var GEO_FAST_CC = ["US", "CA", "GB", "IE", "AU", "NZ", "DE", "AT", "CH", "FR", "NL", "SE", "NO", "DK", "PL", "ES", "IT", "BG", "BE", "FI"];
 var GEO_FAST_CH = {};   // 01.12.2026: отключено — 30.11 с cinerama первым неудачи Первого и НТВ в этих странах выросли до 38% и 67% (вместе с таймаутом 15 с в monitor.js)
 var STITCHED_MASTERS = {  };
+// 02.12.2026: Ростелеком (zabava-htlive.cdn.ngenix.net) отдаёт дата-центрам Cloudflare заглушку zabava-block-htvod, а домашним адресам — эфир.
+// Поэтому воркер не забирает плейлист сам, а отвечает переадресацией 302 (с CORS) прямо на плейлист Ростелекома; дальше плеер ходит туда напрямую (CORS *).
+var REDIRECT_CH = { perviy: 1, ntv: 1, tnt: 1, rentv: 1, matchtv: 1, pyatnica: 1, tv3: 1 };
+function redirectTo(u) { return new Response(null, { status: 302, headers: { ...CORS, "Location": u, "Cache-Control": "no-store" } }); }
 var UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 // <receiver-html>
 var RECEIVER_HTML = "<!doctype html>\n<html lang=\"ru\"><head><meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>Русское ТВ — приёмник</title>\n<style>\nhtml,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Arial,Helvetica,sans-serif}\n#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000}\nvideo{background:#000}\n#msg{position:fixed;left:0;right:0;bottom:7%;text-align:center;color:#d8d8e8;font-size:3.2vh;text-shadow:0 0 8px #000;padding:0 6%}\n#msg b{display:block;font-size:4.4vh;margin-bottom:.6vh}\n</style></head><body>\n<div id=\"stage\"><video id=\"v\" autoplay playsinline></video></div>\n<div id=\"msg\"><b>Русское ТВ</b>Выберите канал на телефоне</div>\n<script src=\"//www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js\"></script>\n<script src=\"https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js\"></script>\n<script>\n/* Приёмник Google Cast для russian-tv.com (19.11.2026). Зачем: стандартный приёмник Chromecast игнорирует метку формата пикселя (SAR) в видео,\n   и каналы 720x576 с «широким» кадром (СТС, РЕН ТВ, Пятница!) показываются как 4:3. Здесь поток играет hls.js, а кадр вписывается в рамку\n   с нужным соотношением сторон (object-fit: fill), поэтому картинка 16:9 остаётся 16:9 независимо от того, учёл декодер SAR или нет.\n   Телефон шлёт сообщение {cmd:'play', url, name} в пространство имён NS (sendMessage в cast.js и player-ui.js), стоп — завершение сеанса.\n   Проверка без телевизора: /receiver?url=<плейлист>&dar=1.7778 */\n(function () {\n  var NS = 'urn:x-cast:com.russian-tv.cast';\n  var v = document.getElementById('v'), msg = document.getElementById('msg'), hls = null, dar = 0, cur = '';\n  /* соотношение сторон кадра по каналу (идентификатор берётся из адреса /stream?channel=ID); нет в списке — как в потоке */\n  var DAR = { sts: 16 / 9, rentv: 16 / 9, pyatnica: 16 / 9 };\n  function say(t, sub) { msg.style.display = t ? 'block' : 'none'; msg.innerHTML = t ? ('<b></b>') : ''; if (t) { msg.firstChild.textContent = t; if (sub) msg.appendChild(document.createTextNode(sub)); } }\n  function layout() {\n    var W = window.innerWidth, H = window.innerHeight;\n    if (!dar) { v.style.width = '100%'; v.style.height = '100%'; v.style.objectFit = 'contain'; return; }\n    var bw = W, bh = W / dar; if (bh > H) { bh = H; bw = H * dar; }\n    v.style.width = bw + 'px'; v.style.height = bh + 'px'; v.style.objectFit = 'fill';\n  }\n  window.addEventListener('resize', layout);\n  function channelOf(u) { try { return new URL(u, location.href).searchParams.get('channel') || ''; } catch (e) { return ''; } }\n  function stop() { if (hls) { try { hls.destroy(); } catch (e) {} hls = null; } try { v.removeAttribute('src'); v.load(); } catch (e) {} }\n  function play(url, name, forceDar) {\n    if (!url) return;\n    stop(); cur = url; dar = forceDar || DAR[channelOf(url)] || 0; layout();\n    say(name || 'Русское ТВ', 'Загрузка…');\n    v.onplaying = function () { say(''); };\n    if (window.Hls && Hls.isSupported()) {\n      hls = new Hls({ lowLatencyMode: false, maxBufferLength: 20, manifestLoadingMaxRetry: 3, levelLoadingMaxRetry: 3, fragLoadingMaxRetry: 4 });\n      hls.loadSource(url); hls.attachMedia(v);\n      hls.on(Hls.Events.MANIFEST_PARSED, function () { var p = v.play(); if (p && p.catch) p.catch(function () {}); });\n      hls.on(Hls.Events.ERROR, function (e, d) {\n        if (!d.fatal) return;\n        if (d.type === Hls.ErrorTypes.NETWORK_ERROR) { say(name || 'Русское ТВ', 'Нет связи с потоком, пробую снова…'); setTimeout(function () { if (hls) hls.startLoad(); }, 2000); }\n        else if (d.type === Hls.ErrorTypes.MEDIA_ERROR) { hls.recoverMediaError(); }\n        else { say(name || 'Русское ТВ', 'Не удалось запустить канал'); }\n      });\n    } else {\n      v.src = url; var p = v.play(); if (p && p.catch) p.catch(function () {});\n    }\n  }\n  /* проверка в обычном браузере */\n  var q = new URLSearchParams(location.search);\n  if (q.get('url')) { play(q.get('url'), q.get('name') || '', parseFloat(q.get('dar') || '0') || 0); }\n  /* Cast */\n  try {\n    if (window.cast && cast.framework) {\n      var ctx = cast.framework.CastReceiverContext.getInstance();\n      var opts = new cast.framework.CastReceiverOptions();\n      opts.customNamespaces = {}; opts.customNamespaces[NS] = cast.framework.system.MessageType.JSON;\n      opts.disableIdleTimeout = true;\n      ctx.addCustomMessageListener(NS, function (ev) {\n        var d = ev && ev.data; if (!d) return;\n        if (d.cmd === 'play') { if (d.url === cur && hls) return; play(d.url, d.name, d.dar ? parseFloat(d.dar) : 0); }\n        else if (d.cmd === 'stop') { stop(); say('Русское ТВ', 'Выберите канал на телефоне'); }\n      });\n      ctx.start(opts);\n    }\n  } catch (e) {}\n})();\n</script></body></html>\n";
@@ -220,6 +224,7 @@ var index_default = {
       if (request.cf && ((GEO_ALT_FIRST_CH[channel] && GEO_ALT_FIRST_CC.includes(request.cf.country)) || (GEO_FAST_CH[channel] && GEO_FAST_CC.includes(request.cf.country)))) { if (altN === 0) altN = 1; else if (altN === 1) { altN = 0; geoMain = true; } }
       if (altN > 0 && ALT_CHAINS[channel] && ALT_CHAINS[channel][altN - 1]) {
         const [at, av] = ALT_CHAINS[channel][altN - 1];
+        if (at === "redir") return redirectTo(av);
         const ar = at === "dir" ? new Response(av, { headers: { ...CORS, "Content-Type": "application/vnd.apple.mpegurl", "Cache-Control": "no-store" } }) : at === "ts" ? await fetchPlaylistOnly(`https://streaming.thestream.cyou/live/${av}.m3u8`, url.origin) : at === "url" ? await fetchPlaylistOnly(av, url.origin) : await fetchCinerama(av, url.origin, ALT_CHAINS[channel][altN - 1][2] || EU_MIRRORS);
         if (ar.ok) return ar;
       }
@@ -243,6 +248,7 @@ var index_default = {
         return fetchCinerama(CINERAMA_PATH[channel], url.origin);
       }
       if (STITCHED_MASTERS[channel]) { return fetchStitchedMaster(STITCHED_MASTERS[channel], url.origin); } const streamUrl = STREAMS[channel];
+      if (REDIRECT_CH[channel] && streamUrl) return redirectTo(streamUrl);
       if (!streamUrl) {
         return new Response(JSON.stringify({ error: "Channel not found", channel }), {
           status: 404,
