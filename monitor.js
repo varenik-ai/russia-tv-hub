@@ -42,7 +42,11 @@
     var a = cur = { ch: ch, url: url, alt: alt, w: hostOf(url) + (alt ? ':a' + alt : ''), hls: hls || null, video: video || null, t0: Date.now(), done: false, played: false, dropped: false, fh: '' };
     a.timer = setTimeout(function () { fail(a, 'timeout', 0, ''); }, ALTS[ch] ? ALT_TIMEOUT_MS : TIMEOUT_MS);   // 01.12.2026: возвращено 25 с — с 15 с (30.11) неудачи выросли с 9% до 30%: поток бросался за секунды до первого кадра. // 23.11.2026: где есть запасной источник, ждём 25 с, а не 40: средний первый кадр 4-9 с, а за 40 с зритель уходит
   }
+  // 01.12.2026: заглушки источников (видео-«затычка» вместо эфира) — неудача, а не успех: Ростелеком/Wink за пределами РФ отдаёт
+  // zabava-block-htvod («Wink ещё не показывает видео на этой территории»), cinerama — /blocked/. Раньше такие запуски считались удачными.
+  var STUB = /zabava-block|\/blocked\//i;
   function ok(a) {
+    if (a && !a.done && a.stub) { fail(a, 'stub', 0, a.fh); return; }
     if (!a || a.done) return; a.done = true; a.played = true; clearTimeout(a.timer);
     delete pend[a.ch]; if (ALTS[a.ch]) altSet(a.ch, a.alt);   // запоминаем источник, с которым пошло (0 — сбрасываем)
     send({ c: a.ch, o: 1, k: 's', w: a.w, x: a.fh, t: Date.now() - a.t0 });
@@ -106,7 +110,11 @@
         begin(ch, url, this);
         if (!this.__rtvOn) {
           this.__rtvOn = 1;
-          this.on(H.Events.FRAG_LOADED, function (e, d) { if (cur && !cur.fh && d && d.frag && d.frag.url) cur.fh = hostOf(d.frag.url); });
+          this.on(H.Events.FRAG_LOADED, function (e, d) {
+            if (!cur || !d || !d.frag || !d.frag.url) return;
+            if (!cur.fh) cur.fh = hostOf(d.frag.url);
+            if (STUB.test(d.frag.url) && !cur.stub) { cur.stub = true; cur.fh = hostOf(d.frag.url); fail(cur, 'stub', 0, cur.fh); }   // заглушка: отчёт о неудаче и следующий источник
+          });
           this.on(H.Events.ERROR, function (e, d) {
             if (!d || !d.fatal) return;
             var u = d.url || (d.context && d.context.url) || (d.frag && d.frag.url) || (d.response && d.response.url) || '';
