@@ -4,7 +4,7 @@ var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
 // index.js
-var VERSION = "82.56.0";
+var VERSION = "82.57.0";
 var CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
@@ -37,9 +37,13 @@ var STREAMS = {
   vestifm: "https://stream.smotrim.ru/hls2/vesti_fm/playlist_4.m3u8",
   tnt: "https://streaming.thestream.cyou/live/38.m3u8",   // 23.11.2026: ТНТ (основной, не ТНТ4) — тот же источник, что у Первого и НТВ; прежний fs.uplink.kz/tnt4 отвечает 403
   sts: "https://streaming.thestream.cyou/live/296.m3u8",   // 24.11.2026: СТС на thestream (кадр проверен, логотип СТС; 640x360, звук AAC — на iPhone без mp2-обхода); fs.uplink.kz с 23.11 отвечает 403 — оставлен запасным (ALT_CHAINS)   // 19.11.2026: СТС, РЕН ТВ, Матч ТВ, Пятница! — международные версии на том же CDN, что ТНТ4 и Карусель
-  rentv: "https://fs.uplink.kz/ren/mono.m3u8?token=onlinetv",
-  matchtv: "https://fs.uplink.kz/match/mono.m3u8?token=onlinetv",
+  rentv: "https://flussonic.mkpnet.ru/tv-44dfec2799c5738e/video.m3u8",   // 01.12.2026: flussonic.mkpnet.ru — открытые потоки провайдера (CORS *, без токена, кадр с логотипом проверен; 720x576, звук mp2)
+  matchtv: "https://flussonic.mkpnet.ru/tv-d3098523a4409835/video.m3u8",
   pyatnica: "https://fs.uplink.kz/bolshaya_pyatnica/mono.m3u8?token=onlinetv",
+  kinohit: "https://flussonic.mkpnet.ru/tv-513b9c22f4277475/video.m3u8",
+  kinosvidanie: "https://flussonic.mkpnet.ru/tv-be2ba983babad866/video.m3u8",
+  mult: "https://flussonic.mkpnet.ru/tv-c8b065a591077c26/video.m3u8",
+  tv3: "https://flussonic.mkpnet.ru/tv-b9ddf7deb3d25757/video.m3u8",
   soloviev: "https://stream.smotrim.ru/hls/solovievlive/playlist_3.m3u8",
   domkino: "https://streaming.thestream.cyou/live/44-req_offset_28000000-req_window_0-1k_v5.m3u8",
   kinokomediya: "https://cityeden.catcast.tv/content/41331/index.m3u8",
@@ -70,16 +74,13 @@ var CINERAMA_MIRRORS = ["cache1", "stream3", "stream1", "stream8"];   // 24.11.2
 var CINERAMA_PATH = {
   t24: "1037/tracks-v1a1/mono.m3u8",
   istoriya: "1266/tracks-v1a1/mono.m3u8",
-  kinohit: "1055/tracks-v1a1/mono.m3u8",
   retro: "1047/tracks-v1a1/mono.m3u8",
   kinopremiera: "1207/tracks-v1a1/mono.m3u8",
   viju: "1058/tracks-v1a1/mono.m3u8", kinokomediya: "1056/tracks-v2a1/mono.m3u8", kinodetektiv: "1059/tracks-v2a1/mono.m3u8",
   nasheKino: "1051/tracks-v1a1/mono.m3u8",
   rodnoeKino: "1052/tracks-v1a1/mono.m3u8",
   kinopokaz: "1057/tracks-v1a1/mono.m3u8",
-  kinosvidanie: "1203/tracks-v1a1/mono.m3u8",
   indiyskoekino: "1060/tracks-v1a1/mono.m3u8",
-  mult: "1246/tracks-v1a1/mono.m3u8",
   // 01.12.2026: МУЗ-ТВ основной — thestream 618 (STREAMS), cinerama 1200 — запасной
   muzykaPervogo: "1201/tracks-v1a1/mono.m3u8",
   rutv: "1202/tracks-v1a1/mono.m3u8",
@@ -102,7 +103,7 @@ var CINERAMA_PATH = {
   rossiya24: "1021/tracks-v1a1/mono.m3u8",
   // 19.11.2026: основной источник ТВЦ (tvc-hls.cdnvideo.ru) отдаёт 503 на плейлисты ступеней и из дата-центров, и с домашнего адреса (мониторинг: 48% неудач, 109 из 225 запусков) — основной теперь cinerama
   // 01.12.2026: ТВЦ снова с официального tvc-hls.cdnvideo.ru (STREAMS): отвечает 200, а cinerama деградирует (cache1 отдаёт /blocked/, stream3 медленный); cinerama 1025 и 1281 — запасные
-  tv3: "1435/tracks-v1a1/mono.m3u8"   // 24.11.2026: ТВ-3 (кадр проверен); запасной — ТВ-3 International 1446
+  // 01.12.2026: Кинохит, Киносвидание, Мульт, ТВ-3 — основной mkpnet (STREAMS), cinerama — запасной (stream3 отдаёт сегмент за 60-80 с)
 };
 // 13.11.2026: в Болгарии (cf.country = BG) не открывается stream.smotrim.ru (проверено из браузера зрителя на /diag/), поэтому для этих каналов там отдаём
 // запасной источник cinerama (один поток без ступеней). Только Болгария: из Нидерландов cinerama отдаёт 64-134 КБ/с при нужных ~340 КБ/с, а smotrim быстрый (0,6 с на сегмент).
@@ -128,22 +129,26 @@ function isEuRequest(request, url) {
 // Мониторинг (rtv-monitor) показал, что у части зрителей из Германии, Греции, Эстонии, Болгарии и Македонии основной источник не открывается;
 // monitor.js на странице при сбое сам просит следующий источник. ["ts", id] — streaming.thestream.cyou/live/<id>.m3u8, ["cin", путь] — cinerama.uz.
 var ALT_CHAINS = {
-  perviy: [["cin", "1214/tracks-v1a1/mono.m3u8"], ["url", "https://fs.uplink.kz/perviy_kanal_sng/mono.m3u8?token=onlinetv"]],   // 24.11.2026: + Первый канал HD на cinerama (кадр проверен) первым; «Первый канал СНГ» на fs.uplink.kz (с 23.11 403) вторым
+  perviy: [["url", "https://flussonic.mkpnet.ru/tv-4f9598ab5f91dca4/video.m3u8"], ["cin", "1214/tracks-v1a1/mono.m3u8"]],   // 01.12.2026: + mkpnet первым запасным, убран fs.uplink.kz (403)   // 24.11.2026: + Первый канал HD на cinerama (кадр проверен) первым; «Первый канал СНГ» на fs.uplink.kz (с 23.11 403) вторым
   spb: [["dir", "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=5690000,AVERAGE-BANDWIDTH=4550000,RESOLUTION=1280x720,CODECS=\"avc1.4d402a,mp4a.40.2\"\nhttps://live-topspb-geo.cdnvideo.ru/topspb-m4f/m4f-stream/tracks-v2a1/mono.ts.m3u8?hls_proxy_host=e4d0b9ee2560c8d72aceda831ebde9ea\n#EXT-X-STREAM-INF:BANDWIDTH=2970000,AVERAGE-BANDWIDTH=2370000,RESOLUTION=640x360,CODECS=\"avc1.4d401f,mp4a.40.2\"\nhttps://live-topspb-geo.cdnvideo.ru/topspb-m4f/m4f-stream/tracks-v3a1/mono.ts.m3u8?hls_proxy_host=e4d0b9ee2560c8d72aceda831ebde9ea\n"]],   // 19.11.2026: официальный поток телеканала (плеер на tvspb.ru/live, cdnvideo); воркер отдаёт готовый мастер с прямыми ссылками: из дата-центров Cloudflare cdnvideo отвечает 403, зритель берёт плейлисты и сегменты напрямую (CORS открыт, хеш hls_proxy_host постоянный)
   muzykaPervogo: [["url", "https://fs.uplink.kz/muzyka_pervogo/mono.m3u8?token=onlinetv"]],   // 19.11.2026: запасной источник (тот же CDN, что у Карусели и ТНТ4)
   rossiya1: [["cin", "1020/tracks-v1a1/mono.m3u8"]],
-  sts: [["url", "https://fs.uplink.kz/sts/mono.m3u8?token=onlinetv"]],   // 24.11.2026: прежний основной (международная версия, 720x576), если оживёт
-  tv3: [["cin", "1446/tracks-v1a1/mono.m3u8"]],   // ТВ-3 International   // 23.11.2026: убран thestream 211 — это международная «Россия РТР» (другой эфир и логотип), а не «Россия 1»; cinerama 1020 — тот же эфир «Россия 1»
+  sts: [["url", "https://flussonic.mkpnet.ru/tv-9cb92ea0862cd7b0/video.m3u8"]],   // 01.12.2026: mkpnet вместо fs.uplink.kz (403)   // 24.11.2026: прежний основной (международная версия, 720x576), если оживёт
+  tv3: [["cin", "1435/tracks-v1a1/mono.m3u8"], ["cin", "1446/tracks-v1a1/mono.m3u8"]],   // 01.12.2026: основной mkpnet   // ТВ-3 International   // 23.11.2026: убран thestream 211 — это международная «Россия РТР» (другой эфир и логотип), а не «Россия 1»; cinerama 1020 — тот же эфир «Россия 1»
   rossiya24: [["ts", 30], ["cin", "1021/tracks-v1a1/mono.m3u8"]],
-  ntv: [["cin", "1023/tracks-v1a1/mono.m3u8"], ["cin", "1434/tracks-v1a1/mono.m3u8"]],   // 24.11.2026: + НТВ Мир (международная версия, сетка может отличаться) — последним
-  tvc: [["cin", "1025/tracks-v1a1/mono.m3u8"], ["cin", "1281/tracks-v1a1/mono.m3u8"]],   // 01.12.2026: основной снова cdnvideo   // 24.11.2026: второй поток ТВЦ на cinerama (кадр проверен)   // 23.11.2026: cdnvideo (tvc-hls.cdnvideo.ru) всю неделю 17-23.11 отдаёт 503 на плейлисты ступеней — запасным теперь та же cinerama, но с другим порядком зеркал (основной берёт stream1 первым)
+  ntv: [["url", "https://flussonic.mkpnet.ru/tv-1bc5d712ea5ace74/video.m3u8"], ["cin", "1023/tracks-v1a1/mono.m3u8"], ["cin", "1434/tracks-v1a1/mono.m3u8"]],   // 01.12.2026: + mkpnet первым запасным   // 24.11.2026: + НТВ Мир (международная версия, сетка может отличаться) — последним
+  tvc: [["url", "https://flussonic.mkpnet.ru/tv-b76bb5b80615eed6/video.m3u8"], ["cin", "1025/tracks-v1a1/mono.m3u8"], ["cin", "1281/tracks-v1a1/mono.m3u8"]],   // 01.12.2026: + mkpnet первым запасным   // 01.12.2026: основной снова cdnvideo   // 24.11.2026: второй поток ТВЦ на cinerama (кадр проверен)   // 23.11.2026: cdnvideo (tvc-hls.cdnvideo.ru) всю неделю 17-23.11 отдаёт 503 на плейлисты ступеней — запасным теперь та же cinerama, но с другим порядком зеркал (основной берёт stream1 первым)
   rtrEuro: [["ts", 211]],   // 19.11.2026: 22% неудач (smotrim не открывается у части провайдеров Эстонии и др.); 211 — международная версия «Россия РТР» на thestream
   rtrUsa: [["ts", 211]],
   kultura: [["cin", "1048/tracks-v1a1/mono.m3u8"]],
   karusel: [["ts", 232]],
   domkino: [["cin", "1054/tracks-v1a1/mono.m3u8"]],
   zvezda: [["ts", 748], ["url", "https://tvzvezda.bonus-tv.ru/cdn/tvzvezda/playlist.m3u8"]],   // 01.12.2026: + tvzvezda.bonus-tv.ru (CORS для russian-tv.com и github.io, кадр с логотипом «Звезды»)
-  muztv: [["cin", "1200/tracks-v1a1/mono.m3u8"]]
+  muztv: [["url", "https://flussonic.mkpnet.ru/tv-4a4cb3e0aac082c9/video.m3u8"], ["cin", "1200/tracks-v1a1/mono.m3u8"]],
+  pyatyy: [["url", "https://flussonic.mkpnet.ru/tv-a5ff8c7a86c8b951/video.m3u8"]],
+  kinohit: [["cin", "1055/tracks-v1a1/mono.m3u8"]],
+  kinosvidanie: [["cin", "1203/tracks-v1a1/mono.m3u8"]],
+  mult: [["cin", "1246/tracks-v1a1/mono.m3u8"]]
 };
 // 23.11.2026: в этих странах stream.smotrim.ru у большинства зрителей не открывается (мониторинг 17-23.11, каналы smotrim: основной источник / запасной):
 // Эстония 14% / 93% успешных запусков, Франция 58% / 98%, Украина 79% / 93%. Там сразу отдаём первый запасной источник из ALT_CHAINS (как при ?alt=1),
