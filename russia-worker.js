@@ -4,7 +4,7 @@ var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
 // index.js
-var VERSION = "82.54.0";
+var VERSION = "82.55.0";
 var CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
@@ -16,6 +16,7 @@ var STREAMS = {
   ntv: "https://streaming.thestream.cyou/live/213.m3u8",
   pyatyy: "https://cdn4.skygo.mn/live/disk1/Channel_5/HLSv3-FTA/Channel_5.m3u8",
   tvc: "https://tvc-hls.cdnvideo.ru/tvc-res/smil:vd9221.smil/playlist.m3u8",
+  muztv: "https://streaming.thestream.cyou/live/618.m3u8",
   zvezda: "https://tvchannelstream1.tvzvezda.ru/cdn/tvzvezda/playlist_sdhigh.m3u8",
   mir: "https://tvcdn01.oktv.kz/tv/mir/tracks-v1a1/mono.m3u8",
   ch360: "https://live-vgtrksmotrim.cdnvideo.ru/vgtrksmotrim/smotrim-live-03-srt.smil/playlist.m3u8",
@@ -79,7 +80,7 @@ var CINERAMA_PATH = {
   kinosvidanie: "1203/tracks-v1a1/mono.m3u8",
   indiyskoekino: "1060/tracks-v1a1/mono.m3u8",
   mult: "1246/tracks-v1a1/mono.m3u8",
-  muztv: "1200/tracks-v1a1/mono.m3u8",
+  // 01.12.2026: МУЗ-ТВ основной — thestream 618 (STREAMS), cinerama 1200 — запасной
   muzykaPervogo: "1201/tracks-v1a1/mono.m3u8",
   rutv: "1202/tracks-v1a1/mono.m3u8",
   ohotarybalka: "1038/tracks-v1a1/mono.m3u8",
@@ -100,7 +101,7 @@ var CINERAMA_PATH = {
   tracesport: "1274/tracks-v1a1/mono.m3u8",
   rossiya24: "1021/tracks-v1a1/mono.m3u8",
   // 19.11.2026: основной источник ТВЦ (tvc-hls.cdnvideo.ru) отдаёт 503 на плейлисты ступеней и из дата-центров, и с домашнего адреса (мониторинг: 48% неудач, 109 из 225 запусков) — основной теперь cinerama
-  tvc: "1025/tracks-v1a1/mono.m3u8",
+  // 01.12.2026: ТВЦ снова с официального tvc-hls.cdnvideo.ru (STREAMS): отвечает 200, а cinerama деградирует (cache1 отдаёт /blocked/, stream3 медленный); cinerama 1025 и 1281 — запасные
   tv3: "1435/tracks-v1a1/mono.m3u8"   // 24.11.2026: ТВ-3 (кадр проверен); запасной — ТВ-3 International 1446
 };
 // 13.11.2026: в Болгарии (cf.country = BG) не открывается stream.smotrim.ru (проверено из браузера зрителя на /diag/), поэтому для этих каналов там отдаём
@@ -135,14 +136,14 @@ var ALT_CHAINS = {
   tv3: [["cin", "1446/tracks-v1a1/mono.m3u8"]],   // ТВ-3 International   // 23.11.2026: убран thestream 211 — это международная «Россия РТР» (другой эфир и логотип), а не «Россия 1»; cinerama 1020 — тот же эфир «Россия 1»
   rossiya24: [["ts", 30], ["cin", "1021/tracks-v1a1/mono.m3u8"]],
   ntv: [["cin", "1023/tracks-v1a1/mono.m3u8"], ["cin", "1434/tracks-v1a1/mono.m3u8"]],   // 24.11.2026: + НТВ Мир (международная версия, сетка может отличаться) — последним
-  tvc: [["cin", "1281/tracks-v1a1/mono.m3u8"]],   // 24.11.2026: второй поток ТВЦ на cinerama (кадр проверен)   // 23.11.2026: cdnvideo (tvc-hls.cdnvideo.ru) всю неделю 17-23.11 отдаёт 503 на плейлисты ступеней — запасным теперь та же cinerama, но с другим порядком зеркал (основной берёт stream1 первым)
+  tvc: [["cin", "1025/tracks-v1a1/mono.m3u8"], ["cin", "1281/tracks-v1a1/mono.m3u8"]],   // 01.12.2026: основной снова cdnvideo   // 24.11.2026: второй поток ТВЦ на cinerama (кадр проверен)   // 23.11.2026: cdnvideo (tvc-hls.cdnvideo.ru) всю неделю 17-23.11 отдаёт 503 на плейлисты ступеней — запасным теперь та же cinerama, но с другим порядком зеркал (основной берёт stream1 первым)
   rtrEuro: [["ts", 211]],   // 19.11.2026: 22% неудач (smotrim не открывается у части провайдеров Эстонии и др.); 211 — международная версия «Россия РТР» на thestream
   rtrUsa: [["ts", 211]],
   kultura: [["cin", "1048/tracks-v1a1/mono.m3u8"]],
   karusel: [["ts", 232]],
   domkino: [["ts", 44]],
   zvezda: [["ts", 748], ["url", "https://tvzvezda.bonus-tv.ru/cdn/tvzvezda/playlist.m3u8"]],   // 01.12.2026: + tvzvezda.bonus-tv.ru (CORS для russian-tv.com и github.io, кадр с логотипом «Звезды»)
-  muztv: [["ts", 618]]
+  muztv: [["cin", "1200/tracks-v1a1/mono.m3u8"]]
 };
 // 23.11.2026: в этих странах stream.smotrim.ru у большинства зрителей не открывается (мониторинг 17-23.11, каналы smotrim: основной источник / запасной):
 // Эстония 14% / 93% успешных запусков, Франция 58% / 98%, Украина 79% / 93%. Там сразу отдаём первый запасной источник из ALT_CHAINS (как при ?alt=1),
