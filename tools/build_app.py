@@ -140,7 +140,11 @@ function nextProxy(){pxFail[pxi%PROXIES.length]=Date.now();for(var i=1;i<=PROXIE
 function err(box){var o=document.createElement('div');o.className='ov';o.innerHTML='<div style="font-size:30px">⚠</div><div></div><button type="button"></button>';o.children[1].textContent=T.err;o.children[2].textContent=T.retry;o.children[2].onclick=function(){start(cur)};box.appendChild(o)}
 /* 29.11.2026: каналы без рабочего источника (fs.uplink.kz 403 с 23.11) — вместо плеера сообщение и похожие каналы, поток не запрашивается.
    Когда источник заработает, убрать канал из OFF (на сайте — assets/offline.js). */
-var OFF={rentv:['sts','tnt'],pyatnica:['sts','tnt'],matchtv:['vijuSport']};
+var OFF={rentv:['sts','tnt','pyatnica'],matchtv:['vijuSport']};
+/* 01.12.2026: официальный встраиваемый плеер Rutube (как на сайте, assets/offline.js): RT_MAIN — сразу вместо нашего плеера (Пятница!),
+   RT_FB — если наш поток не дал кадра за 25 с, показывается эфир Rutube. */
+var RT_MAIN={pyatnica:'9f87a9a0cecbe773be6fddcbd93585ac'},RT_FB={soloviev:'c9b87c0b00cfff9b37f95b9c8e4eed42',mir:'afef67d151b5a607dee1ef0aa299a52c',tnt:'546602986e6a424d74d594876ddb3f04',moskva24:'ca70d39eba2e8771358bbcb4bfbad860'},fbT=0;
+function rutube(box,id){box.innerHTML='';var f=document.createElement('iframe');f.src='https://rutube.ru/play/embed/'+id;f.setAttribute('allow','clipboard-write; autoplay; fullscreen; picture-in-picture; encrypted-media');f.setAttribute('allowfullscreen','');f.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;background:#000';box.appendChild(f)}
 function offline(box,c){var ru=['ru','uk','bg'].indexOf(lc)>=0||!THANK[lc];var o=document.createElement('div');o.className='ov';var t=document.createElement('div');
   t.textContent=ru?c.n+' временно недоступен: источник трансляции не отвечает. Пока можно посмотреть:':c.n+' is temporarily unavailable: its stream source is not responding. Watch meanwhile:';o.appendChild(t);
   var w=document.createElement('div');w.style.cssText='display:flex;gap:8px;flex-wrap:wrap;justify-content:center';
@@ -149,11 +153,13 @@ function offline(box,c){var ru=['ru','uk','bg'].indexOf(lc)>=0||!THANK[lc];var o
 function start(c,tries){
   stop();tries=tries||0;var box=$('box');box.setAttribute('data-name',c.n);
   if(OFF[c.i]){offline(box,c);return}
+  if(RT_MAIN[c.i]){rutube(box,RT_MAIN[c.i]);return}
   var url=streamUrl(c);
   var ld=document.createElement('div');ld.className='ov';ld.style.pointerEvents='none';ld.innerHTML='<div class="sp"></div><div>'+T.load+'</div>';
   var v=document.createElement('video');v.controls=true;v.autoplay=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.setAttribute('x-webkit-airplay','allow');vidEl=v;box.appendChild(v);box.appendChild(ld);
   var done=false,fails=0,t=setTimeout(function(){bad(true)},30000);
-  function ok(){if(done)return;done=true;clearTimeout(t);ld.remove();if(PREEMPTIVE.indexOf(c.i)>=0){preT=setTimeout(function(){if(cur===c&&vidEl===v&&v.readyState>=3)start(c)},6*60*1000)}}
+  if(!tries){clearTimeout(fbT);if(RT_FB[c.i])fbT=setTimeout(function(){if(cur!==c)return;var vv=box.querySelector('video');if(vv&&vv.readyState>=3&&!vv.paused)return;stop();rutube(box,RT_FB[c.i])},25000)}
+  function ok(){if(done)return;done=true;clearTimeout(t);clearTimeout(fbT);ld.remove();if(PREEMPTIVE.indexOf(c.i)>=0){preT=setTimeout(function(){if(cur===c&&vidEl===v&&v.readyState>=3)start(c)},6*60*1000)}}
   function bad(retry){if(done)return;if(retry&&tries<PROXIES.length-1&&cur===c){clearTimeout(t);nextProxy();return start(c,tries+1)}done=true;clearTimeout(t);ld.remove();try{v.pause()}catch(e){}if(hls){try{hls.destroy()}catch(e){}hls=null}err(box)}
   v.addEventListener('playing',ok);v.addEventListener('error',function(){bad(true)});
   var M2=IOSX&&MP2.indexOf(c.i)>=0&&window.MP2Audio&&window.MP2Decoder;
