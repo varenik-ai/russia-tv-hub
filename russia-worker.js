@@ -4,7 +4,7 @@ var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
 // index.js
-var VERSION = "82.52.0";
+var VERSION = "82.53.0";
 var CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
@@ -153,7 +153,7 @@ var GEO_ALT_FIRST_CH = { rossiya1: 1, rossiya24: 1, rtrEuro: 1, rtrUsa: 1, kultu
 // Мониторинг 23-30.11 по этим странам, медиана времени до первого кадра: Первый thestream 37 с / cinerama 12 с, НТВ 20 с / 10 с;
 // за 10 с стартовало 10% / 42% и 24% / 49%. Порядок обмена как у GEO_ALT_FIRST_*: alt=0 — запасной, alt=1 — основной, дальше цепочка как была.
 var GEO_FAST_CC = ["US", "CA", "GB", "IE", "AU", "NZ", "DE", "AT", "CH", "FR", "NL", "SE", "NO", "DK", "PL", "ES", "IT", "BG", "BE", "FI"];
-var GEO_FAST_CH = { perviy: 1, ntv: 1 };
+var GEO_FAST_CH = {};   // 01.12.2026: отключено — 30.11 с cinerama первым неудачи Первого и НТВ в этих странах выросли до 38% и 67% (вместе с таймаутом 15 с в monitor.js)
 var STITCHED_MASTERS = {  };
 var UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 // <receiver-html>
