@@ -4,7 +4,7 @@ var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
 // index.js
-var VERSION = "82.53.0";
+var VERSION = "82.54.0";
 var CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
@@ -141,7 +141,7 @@ var ALT_CHAINS = {
   kultura: [["cin", "1048/tracks-v1a1/mono.m3u8"]],
   karusel: [["ts", 232]],
   domkino: [["ts", 44]],
-  zvezda: [["ts", 748]],
+  zvezda: [["ts", 748], ["url", "https://tvzvezda.bonus-tv.ru/cdn/tvzvezda/playlist.m3u8"]],   // 01.12.2026: + tvzvezda.bonus-tv.ru (CORS для russian-tv.com и github.io, кадр с логотипом «Звезды»)
   muztv: [["ts", 618]]
 };
 // 23.11.2026: в этих странах stream.smotrim.ru у большинства зрителей не открывается (мониторинг 17-23.11, каналы smotrim: основной источник / запасной):
