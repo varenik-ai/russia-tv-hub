@@ -4,7 +4,7 @@ var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
 // index.js
-var VERSION = "82.59.0";
+var VERSION = "82.60.0";
 var CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
@@ -233,7 +233,10 @@ var index_default = {
         const alt = await fetchCinerama(EU_ALT[channel], url.origin, EU_MIRRORS); // Болгария (дата-центр SOF, 13.11.2026): stream1 и stream8 отвечают за 0,2-0,6 с; stream3 4+ с и «segment not downloadable»
         if (alt.ok) return alt;
       }
-      if (channel === "ntv" && url.searchParams.get("native") === "1") {
+      // 02.12.2026: ветка iPhone/iPad «НТВ с официального cdn.ntv.ru» отключена. Сегменты cdn.ntv.ru отдают 403, если запрос идёт со страницей russian-tv.com
+      // в Referer (Safari его шлёт), без Referer — 200. Мониторинг 26.11–02.12: НТВ на iPhone в Safari 146 удачных / 174 неудачных (112 ошибок native3),
+      // при этом Первый на iPhone (тот же thestream, встроенный плеер) 514 / 78. Теперь iPhone получает тот же поток thestream, что и остальные каналы.
+      if (false && channel === "ntv" && url.searchParams.get("native") === "1") {
         const nr = await fetchPlaylistOnly("https://cdn.ntv.ru/ntv0/playlist.m3u8", url.origin);
         if (nr.ok) return nr;
       }
