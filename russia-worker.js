@@ -4,7 +4,7 @@ var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
 // index.js
-var VERSION = "82.60.0";
+var VERSION = "82.61.0";
 var CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
@@ -350,7 +350,11 @@ async function fetchPlaylistOnly(streamUrl, workerOrigin) {
     let lastErr = null;
     for (let a = 0; a < tries; a++) {
       try {
-        const init = { headers: { "User-Agent": UA, "Referer": referer }, cf: { cacheTtl: 0, cacheEverything: false } };
+        // 02.12.2026: короткий кэш плейлистов на краю Cloudflare (3 с только для ответов 2xx; ошибки не кэшируются). Источники (thestream) отвечают очень неровно
+        // (0,8–10 с на один и тот же плейлист) и получают плейлист-запрос от каждого зрителя каждые несколько секунд; сегменты по 4–6 с, поэтому плейлист «возрастом» до 3 с безопасен.
+        // fs.uplink.kz и cinerama (у них свои проверки свежести и повторы) — без кэша.
+        const noCache = streamUrl.includes("fs.uplink.kz") || streamUrl.includes("cinerama.uz");
+        const init = { headers: { "User-Agent": UA, "Referer": referer }, cf: noCache ? { cacheTtl: 0, cacheEverything: false } : { cacheEverything: true, cacheTtlByStatus: { "200-299": 3, "300-599": -1 } } };
         if (tries > 1) init.signal = AbortSignal.timeout(2500);
         const r = await fetch(streamUrl, init);
         if (r.ok || a === tries - 1 || (r.status !== 404 && r.status < 500)) { res = r; lastErr = null; break; }
