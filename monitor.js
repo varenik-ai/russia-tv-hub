@@ -33,6 +33,7 @@
   function altSet(ch, a) { try { var o = JSON.parse(localStorage.getItem(KEYA) || '{}') || {}; if (a) o[ch] = { a: a, t: Date.now() }; else delete o[ch]; localStorage.setItem(KEYA, JSON.stringify(o)); } catch (x) {} }
   var pend = {};   // источник, выбранный при переключении на этой странице (в память; в localStorage попадает только после удачного запуска)
   function altEff(ch) { return pend[ch] != null ? pend[ch] : altGet(ch); }
+  window.rtvMonSend = function (p) { try { send(p); } catch (e) {} };   // 02.12.2026: для offline.js — отчёты о запуске эфира Rutube (iframe, мониторинг его иначе не видит)
   var cur = null;
   function begin(ch, url, hls, video) {
     if (!ch) return;
