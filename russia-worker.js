@@ -4,7 +4,7 @@ var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
 // index.js
-var VERSION = "82.62.0";
+var VERSION = "82.63.0";
 var CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
@@ -152,7 +152,7 @@ var ALT_CHAINS = {
 // чтобы зритель не ждал провала основного. В остальных странах (Германия 96% / 86%, Литва 98% / 95%, Молдова 94% / 97%) порядок прежний.
 var GEO_ALT_FIRST_CC = ["EE", "FR", "UA"];
 // 03.12.2026 (82.62.0): в Эстонии, Литве, Молдове и Казахстане cinerama отдаёт заглушку вместо эфира (622 заглушки за 03.12, из них «Россия 1» ~200) — этот источник там не используем
-var NO_CIN_CC = ["EE", "LT", "MD", "KZ"];
+var NO_CIN_CC = ["EE", "LT", "MD", "KZ", "US", "CA", "GB", "IE", "AU", "NZ", "DE", "AT", "CH", "FR", "NL", "SE", "NO", "DK", "PL", "ES", "IT", "BG", "BE", "FI", "IL"];   // 04.12.2026 (82.63.0): + страны с дорогой рекламой — там cinerama 0 удачных из 235 (stream8 0/159, stream3 0/76)
 function noCin(request) { return !!(request.cf && NO_CIN_CC.includes(request.cf.country)); }
 var GEO_ALT_FIRST_CH = { rossiya1: 1, rossiya24: 1, rtrEuro: 1, rtrUsa: 1, kultura: 1, karusel: 1 };
 // 30.11.2026: страны с дорогой рекламой (TIER_A в assets/ads.js сайта + BE, FI): Первый и НТВ сразу с первого запасного (cinerama).
