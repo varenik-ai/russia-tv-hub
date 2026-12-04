@@ -4,7 +4,7 @@ var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
 // index.js
-var VERSION = "82.63.0";
+var VERSION = "82.64.0";
 var CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
@@ -219,20 +219,36 @@ var index_default = {
       if (url.searchParams.get("vonly") === "1") {   // 20.11.2026: тест для iPhone — мастер-плейлист, где заявлено только видео (CODECS без звука); потоки со звуком mp2 (fs.uplink.kz) iPhone не декодирует
         return new Response("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=3000000,RESOLUTION=1024x576,CODECS=\"avc1.64001e\"\n" + url.origin + "/stream?channel=" + encodeURIComponent(channel || "") + "\n", { headers: { ...CORS, "Content-Type": "application/vnd.apple.mpegurl", "Cache-Control": "no-store" } });
       }
-      let altN = parseInt(url.searchParams.get("alt") || "0", 10);
-      let geoMain = false;   // 23.11.2026 (82.47.0): в EE/FR/UA alt=0 — первый запасной, alt=1 — основной источник (раньше alt=1 давал тот же запасной и переключения не было)
-      if (request.cf && ((GEO_ALT_FIRST_CH[channel] && GEO_ALT_FIRST_CC.includes(request.cf.country)) || (GEO_FAST_CH[channel] && GEO_FAST_CC.includes(request.cf.country)))) { if (altN === 0) altN = 1; else if (altN === 1) { altN = 0; geoMain = true; } }
-      if (altN > 0 && ALT_CHAINS[channel] && ALT_CHAINS[channel][altN - 1] && !(ALT_CHAINS[channel][altN - 1][0] === "cin" && noCin(request))) {
-        const [at, av] = ALT_CHAINS[channel][altN - 1];
-        if (at === "redir") return redirectTo(av);
-        const ar = at === "dir" ? new Response(av, { headers: { ...CORS, "Content-Type": "application/vnd.apple.mpegurl", "Cache-Control": "no-store" } }) : at === "ts" ? await fetchPlaylistOnly(`https://streaming.thestream.cyou/live/${av}.m3u8`, url.origin) : at === "url" ? await fetchPlaylistOnly(av, url.origin) : await fetchCinerama(av, url.origin, ALT_CHAINS[channel][altN - 1][2] || EU_MIRRORS);
-        if (ar.ok) return ar;
+      const requestedAlt = parseInt(url.searchParams.get("alt") || "0", 10);
+      let altN = requestedAlt;
+      const chain = ALT_CHAINS[channel];
+      const restrictedCinerama = noCin(request);
+      const alternateFirst = request.cf && (
+        (GEO_ALT_FIRST_CH[channel] && GEO_ALT_FIRST_CC.includes(request.cf.country)) ||
+        (GEO_FAST_CH[channel] && GEO_FAST_CC.includes(request.cf.country))
+      ) && chain && chain[0] && !(restrictedCinerama && chain[0][0] === "cin");
+      const useMain = alternateFirst && altN === 1;
+      if (alternateFirst && altN <= 1) altN = altN === 0 ? 1 : 0;
+      const unavailable = () => new Response("No distinct playable alternate", {
+        status: 503, headers: { ...CORS, "Cache-Control": "no-store" }
+      });
+      if (altN > 0) {
+        const entry = chain && chain[altN - 1];
+        if (!entry || (entry[0] === "cin" && restrictedCinerama)) {
+          if (requestedAlt > 0) return unavailable();
+        } else {
+          const [at, av] = entry;
+          if (at === "redir") return redirectTo(av);
+          const ar = at === "dir" ? new Response(av, { headers: { ...CORS, "Content-Type": "application/vnd.apple.mpegurl", "Cache-Control": "no-store" } }) : at === "ts" ? await fetchPlaylistOnly(`https://streaming.thestream.cyou/live/${av}.m3u8`, url.origin) : at === "url" ? await fetchPlaylistOnly(av, url.origin) : await fetchCinerama(av, url.origin, entry[2] || EU_MIRRORS);
+          if (ar.ok) return ar;
+          if (requestedAlt > 0) return unavailable();
+        }
       }
-      if (EU_ALT_STREAM[channel] && isEuRequest(request, url)) {
+      if (!useMain && EU_ALT_STREAM[channel] && isEuRequest(request, url)) {
         const as = await fetchPlaylistOnly(EU_ALT_STREAM[channel], url.origin);
         if (as.ok) return as;
       }
-      if (EU_ALT[channel] && isEuRequest(request, url) && !noCin(request)) {
+      if (!useMain && EU_ALT[channel] && isEuRequest(request, url) && !noCin(request)) {
         const alt = await fetchCinerama(EU_ALT[channel], url.origin, EU_MIRRORS); // Болгария (дата-центр SOF, 13.11.2026): stream1 и stream8 отвечают за 0,2-0,6 с; stream3 4+ с и «segment not downloadable»
         if (alt.ok) return alt;
       }
@@ -248,7 +264,9 @@ var index_default = {
         if (sm) return sm;
       }
       if (CINERAMA_PATH[channel]) {
-        return fetchCinerama(CINERAMA_PATH[channel], url.origin);
+        // For Cinerama-only channels retain verified mirrors in affected markets.
+        return fetchCinerama(CINERAMA_PATH[channel], url.origin,
+          restrictedCinerama ? ["cache1", "stream1"] : undefined, restrictedCinerama);
       }
       if (STITCHED_MASTERS[channel]) { return fetchStitchedMaster(STITCHED_MASTERS[channel], url.origin); } const streamUrl = STREAMS[channel];
       if (REDIRECT_CH[channel] && streamUrl) return redirectTo(streamUrl);
@@ -470,7 +488,7 @@ async function probeCineramaMirror(host, path) {
   }
 }
 __name(probeCineramaMirror, "probeCineramaMirror");
-async function fetchCinerama(path, workerOrigin, mirrors) {
+async function fetchCinerama(path, workerOrigin, mirrors, verifiedOnly = false) {
   // 23.11.2026 (82.47.0): зритель получает мастер-плейлист со ссылкой ПРЯМО на плейлист зеркала (у cinerama есть CORS), а не копию от воркера.
   // Причина: 23.11 stream1 отвечает 502, stream8 для адресов дата-центров Cloudflare отдаёт заглушку /blocked/, и воркер выдавал медленный stream3
   // (6-секундный сегмент грузится 6-11 с — постоянные остановки), хотя с домашних адресов stream8 быстрый (сегмент за ~1 с).
@@ -480,8 +498,7 @@ async function fetchCinerama(path, workerOrigin, mirrors) {
   const results = await Promise.all(pref.map((h) => probeCineramaMirror(h, path)));
   // 24.11.2026: заглушка /blocked/ — рабочим зеркалом не считается (stream8 стал отдавать её и зрителям); только если других нет совсем
   const usable = (r) => r.state === "good" || r.state === "unprobed" || (r.state === "stale" && r.age < 5 * 60 * 1e3);
-  let ok = results.filter(usable).map((r) => r.host);
-  if (!ok.length) ok = results.filter((r) => r.err && /blocked/.test(r.err.error || "")).map((r) => r.host);
+  const ok = results.filter(verifiedOnly ? (r) => r.state === "good" : usable).map((r) => r.host);
   if (!ok.length) {
     const lastError = results.map((r) => r.err).filter(Boolean).pop() || null;
     return new Response(JSON.stringify({ error: "All cinerama.uz mirrors blocked, unavailable or stale", path, lastError }), { status: 502, headers: { ...CORS, "Content-Type": "application/json" } });
