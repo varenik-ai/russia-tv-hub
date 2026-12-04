@@ -37,7 +37,8 @@
   var cur = null;
   function begin(ch, url, hls, video) {
     if (!ch) return;
-    if (cur && !cur.done && cur.ch === ch) return;          // перезапуск hls.js того же канала: попытка продолжается
+    if (cur && !cur.done && cur.ch === ch && cur.url === url &&
+        cur.hls === (hls || null) && cur.video === (video || null)) return;
     if (cur && cur.timer) clearTimeout(cur.timer);
     var alt = altOf(url);
     var a = cur = { ch: ch, url: url, alt: alt, w: hostOf(url) + (alt ? ':a' + alt : ''), hls: hls || null, video: video || null, t0: Date.now(), done: false, played: false, dropped: false, fh: '' };
@@ -57,6 +58,7 @@
     var next = a.alt + 1 > n ? 0 : a.alt + 1; pend[a.ch] = next;
     var nu = withAlt(a.url, next);
     setTimeout(function () {
+      if (cur !== a) return;
       try {
         if (a.hls) { a.hls.stopLoad(); a.hls.loadSource(nu); }
         else if (a.video) { a.video.src = nu; a.video.load(); var p = a.video.play(); if (p && p.catch) p.catch(function () {}); }
@@ -85,8 +87,14 @@
     try { if (a.hls) { a.hls.stopLoad(); a.hls.startLoad(-1); } else { v.load(); var p = v.play(); if (p && p.catch) p.catch(function () {}); } } catch (e) {}
     setTimeout(function () { if (cur === a) a.dropped = false; }, 30000);   // следующий перезапуск — не раньше чем через 30 с
   }, 2000);
-  // первый кадр (loadeddata) или playing любого video на странице
-  ['loadeddata', 'playing'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.target && e.target.tagName === 'VIDEO') ok(cur); }, true); });
+  // Относить первый кадр только к текущей попытке воспроизведения.
+  ['loadeddata', 'playing'].forEach(function (ev) {
+    document.addEventListener(ev, function (e) {
+      var a = cur;
+      if (a && e.target && e.target.tagName === 'VIDEO' &&
+          (a.video === e.target || (a.hls && a.hls.media === e.target))) ok(a);
+    }, true);
+  });
   // встроенный плеер Apple: источник — прямой адрес воркера (не blob:)
   document.addEventListener('loadstart', function (e) {
     var v = e.target; if (!v || v.tagName !== 'VIDEO') return;
@@ -96,7 +104,7 @@
     begin(ch, src, null, v);
   }, true);
   document.addEventListener('error', function (e) {
-    var v = e.target; if (!v || v.tagName !== 'VIDEO' || !cur) return;
+    var v = e.target; if (!v || v.tagName !== 'VIDEO' || !cur || cur.video !== v) return;
     var src = v.currentSrc || v.src || ''; if (src.indexOf('blob:') === 0) return;
     fail(cur, 'native' + (v.error ? v.error.code : 0), 0, hostOf(src));
   }, true);
@@ -110,14 +118,15 @@
         if (ch && ALTS[ch] && !altOf(url) && altEff(ch) > 0) url = withAlt(url, altEff(ch));
         begin(ch, url, this);
         if (!this.__rtvOn) {
+          var owner = this;
           this.__rtvOn = 1;
           this.on(H.Events.FRAG_LOADED, function (e, d) {
-            if (!cur || !d || !d.frag || !d.frag.url) return;
+            if (!cur || cur.hls !== owner || !d || !d.frag || !d.frag.url) return;
             if (!cur.fh) cur.fh = hostOf(d.frag.url);
             if (STUB.test(d.frag.url) && !cur.stub) { cur.stub = true; cur.fh = hostOf(d.frag.url); fail(cur, 'stub', 0, cur.fh); }   // заглушка: отчёт о неудаче и следующий источник
           });
           this.on(H.Events.ERROR, function (e, d) {
-            if (!d || !d.fatal) return;
+            if (!cur || cur.hls !== owner || !d || !d.fatal) return;
             var u = d.url || (d.context && d.context.url) || (d.frag && d.frag.url) || (d.response && d.response.url) || '';
             fail(cur, d.details || d.type || 'fatal', (d.response && d.response.code) || 0, hostOf(u));
           });
