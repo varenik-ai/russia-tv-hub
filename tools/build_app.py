@@ -145,6 +145,18 @@ function rodnoeButton(id){
   b.onclick=function(){ext('https://rodnoetv.com/telekanal/'+RODNOE[id])};
   return b;
 }
+function rodnoePlayer(box,id){
+  var link=rodnoeButton(id);link.style.alignSelf='flex-end';
+  var frame=document.createElement('iframe');
+  frame.src='https://rodnoetv.com/telekanal/'+RODNOE[id];
+  frame.title=['ru','uk','bg'].indexOf(lc)>=0?'Музыка Первого на РодноеТВ':'Music of the First on RodnoeTV';
+  frame.setAttribute('allow','autoplay; fullscreen');
+  frame.setAttribute('allowfullscreen','');
+  frame.style.cssText='width:100%;flex:1;min-height:0;border:0';
+  var panel=document.createElement('div');
+  panel.style.cssText='position:absolute;inset:0;background:#15151d;display:flex;flex-direction:column;gap:4px;padding-top:4px';
+  panel.appendChild(link);panel.appendChild(frame);box.appendChild(panel);
+}
 function err(box){var o=document.createElement('div');o.className='ov';o.innerHTML='<div style="font-size:30px">⚠</div><div></div><button type="button"></button>';o.children[1].textContent=T.err;o.children[2].textContent=T.retry;o.children[2].onclick=function(){start(cur)};
   if(EXTERNAL[cur.i]){
     var b=document.createElement('button');b.type='button';
@@ -189,7 +201,7 @@ function start(c,tries){
   var ld=document.createElement('div');ld.className='ov';ld.style.pointerEvents='none';ld.innerHTML='<div class="sp"></div><div>'+T.load+'</div>';
   var v=document.createElement('video');v.controls=true;v.autoplay=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.setAttribute('x-webkit-airplay','allow');vidEl=v;box.appendChild(v);box.appendChild(ld);
   var done=false,fails=0,t=startT=setTimeout(function(){bad(true)},30000);
-  if(!tries&&RT_FB[c.i]){
+  if(!tries&&(RT_FB[c.i]||c.i==='muzykaPervogo')){
     var started=false,lastVideo=null,lastTime=0,lastProgress=Date.now();
     function checkFallback(){
       if(cur!==c)return;
@@ -202,12 +214,16 @@ function start(c,tries){
       if(Date.now()-lastProgress<(started||!RT_LONG[c.i]?25000:55000)){
         fbT=setTimeout(checkFallback,1000);return;
       }
-      stop();rutube(box,RT_FB[c.i],c.i);
+      stop();
+      if(c.i==='muzykaPervogo')rodnoePlayer(box,c.i);
+      else rutube(box,RT_FB[c.i],c.i);
     }
     fbT=setTimeout(checkFallback,1000);
   }
   function ok(){if(done)return;done=true;clearTimeout(t);ld.remove();if(PREEMPTIVE.indexOf(c.i)>=0){preT=setTimeout(function(){if(cur===c&&vidEl===v&&v.readyState>=3)start(c)},6*60*1000)}}
-  function bad(retry){if(done||cur!==c||vidEl!==v)return;if(retry&&tries<PROXIES.length-1&&cur===c){clearTimeout(t);nextProxy();return start(c,tries+1)}done=true;clearTimeout(t);ld.remove();try{v.pause()}catch(e){}if(hls){try{hls.destroy()}catch(e){}hls=null}err(box)}
+  function bad(retry){if(done||cur!==c||vidEl!==v)return;if(retry&&tries<PROXIES.length-1&&cur===c){clearTimeout(t);nextProxy();return start(c,tries+1)}done=true;clearTimeout(t);ld.remove();try{v.pause()}catch(e){}if(hls){try{hls.destroy()}catch(e){}hls=null}
+    if(c.i==='muzykaPervogo'){stop();rodnoePlayer(box,c.i);return}
+    err(box)}
   v.addEventListener('playing',ok);v.addEventListener('error',function(){bad(true)});
   var M2=IOSX&&MP2.indexOf(c.i)>=0&&window.MP2Audio&&window.MP2Decoder;
   if(!NAT&&window.Hls&&Hls.isSupported()){
