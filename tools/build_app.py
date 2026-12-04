@@ -137,22 +137,33 @@ function loadJs(src){return new Promise(function(ok,no){if(document.querySelecto
 function stop(keepFallback){clearTimeout(preT);clearTimeout(startT);if(!keepFallback)clearTimeout(fbT);if(cancelRutube){cancelRutube();cancelRutube=null;}if(window.MP2Audio)MP2Audio.detach();if(hls){try{hls.destroy()}catch(e){}hls=null}vidEl=null;$('box').innerHTML=''}
 function streamUrl(c){return PROXIES[pxi%PROXIES.length]+'/stream?channel='+c.i}
 function nextProxy(){pxFail[pxi%PROXIES.length]=Date.now();for(var i=1;i<=PROXIES.length;i++){var j=(pxi+i)%PROXIES.length;if(!pxFail[j]||Date.now()-pxFail[j]>90000){pxi+=i;return}}pxi++}
-function err(box){var o=document.createElement('div');o.className='ov';o.innerHTML='<div style="font-size:30px">⚠</div><div></div><button type="button"></button>';o.children[1].textContent=T.err;o.children[2].textContent=T.retry;o.children[2].onclick=function(){start(cur)};box.appendChild(o)}
+var EXTERNAL={spb:'https://tvspb.ru/live/',karusel:'https://www.karusel-tv.ru/live'};
+function err(box){var o=document.createElement('div');o.className='ov';o.innerHTML='<div style="font-size:30px">⚠</div><div></div><button type="button"></button>';o.children[1].textContent=T.err;o.children[2].textContent=T.retry;o.children[2].onclick=function(){start(cur)};
+  if(EXTERNAL[cur.i]){
+    var b=document.createElement('button');b.type='button';
+    b.textContent=['ru','uk','bg'].indexOf(lc)>=0?'Открыть эфир телеканала ↗':'Open the broadcaster’s live stream ↗';
+    b.onclick=function(){ext(EXTERNAL[cur.i])};o.appendChild(b);
+  }
+  box.appendChild(o)}
 /* 29.11.2026: каналы без рабочего источника (fs.uplink.kz 403 с 23.11) — вместо плеера сообщение и похожие каналы, поток не запрашивается.
    Когда источник заработает, убрать канал из OFF (на сайте — assets/offline.js). */
 var OFF={rentv:['sts','tnt','pyatnica'],matchtv:['vijuSport']};   /* 01.12.2026: Ростелеком откатан (за пределами РФ — заставка Wink) */
 /* 01.12.2026: официальный встраиваемый плеер Rutube (как на сайте, assets/offline.js): RT_MAIN — сразу вместо нашего плеера (Пятница!),
    RT_FB — если наш поток не дал кадра за 25 с, показывается эфир Rutube. */
-var RT_MAIN={pyatnica:'9f87a9a0cecbe773be6fddcbd93585ac',tv3:'7bf12d9c050f9a7ef3728db5730432ae'},RT_FB={soloviev:'c9b87c0b00cfff9b37f95b9c8e4eed42',mir:'afef67d151b5a607dee1ef0aa299a52c',tnt:'546602986e6a424d74d594876ddb3f04',moskva24:'ca70d39eba2e8771358bbcb4bfbad860',
+var RT_MAIN={pyatnica:'9f87a9a0cecbe773be6fddcbd93585ac',tv3:'7bf12d9c050f9a7ef3728db5730432ae'},RT_FB={pyatyy:'b2b32a7d6f2323f3a113ff44b0404bf2',soloviev:'c9b87c0b00cfff9b37f95b9c8e4eed42',mir:'afef67d151b5a607dee1ef0aa299a52c',tnt:'546602986e6a424d74d594876ddb3f04',moskva24:'ca70d39eba2e8771358bbcb4bfbad860',
   rossiya1:'2742a3c42be661ea732705f80adb7bdd',rossiya24:'ad6ba2e9e587406b29978b861b7b7dd1',kultura:'d0c0d69362edfbe706cb82d973439bb5',zvezda:'5ab908fccfac5bb43ef2b1e4182256b0',tv3:'7bf12d9c050f9a7ef3728db5730432ae',ntv:'c37cd74192c6bc3d6cd6077c0c4fd686',perviy:'c58f502c7bb34a8fcdd976b221fca292',muztv:'df6fe73494a26f74da51573fd97b9baa'},
   RT_LONG={rossiya24:1,kultura:1,zvezda:1,muztv:1},fbT=0,startT=0,cancelRutube=null;   /* 01.12.2026: у каналов со своими запасными HLS-источниками Rutube — второй запасной, через 55 с */
 /* Запуск RUTUBE подтверждает playing. Закрытие плеера отменяет незавершённое измерение. */
-function rtWatch(f,ch){var t0=Date.now(),done=false,tm;function rep(ok,code){if(done)return;done=true;clearTimeout(tm);window.removeEventListener('message',on);try{window.rtvMonSend&&window.rtvMonSend(ok?{c:ch,o:1,k:'s',w:'rutube.ru',x:'rutube.ru',t:Date.now()-t0}:{c:ch,o:0,k:'s',e:code,h:0,x:'rutube.ru',w:'rutube.ru'})}catch(e){}}
+function rtWatch(f,ch,onFailure){var t0=Date.now(),done=false,tm;function rep(ok,code){if(done)return;done=true;clearTimeout(tm);window.removeEventListener('message',on);if(!ok)onFailure();try{window.rtvMonSend&&window.rtvMonSend(ok?{c:ch,o:1,k:'s',w:'rutube.ru',x:'rutube.ru',t:Date.now()-t0}:{c:ch,o:0,k:'s',e:code,h:0,x:'rutube.ru',w:'rutube.ru'})}catch(e){}}
   function on(e){if(e.origin!=='https://rutube.ru'||!f.contentWindow||e.source!==f.contentWindow)return;var d=e.data;try{if(typeof d==='string')d=JSON.parse(d)}catch(x){return}if(!d||!d.type)return;
     if(d.type==='player:playOptionsLoaded'&&d.data&&d.data.playOptions&&d.data.playOptions.acl_access&&d.data.playOptions.acl_access.allowed===false)rep(false,'rt_blocked');
     else if(d.type==='player:changeState'&&d.data&&d.data.state==='playing')rep(true)}
   tm=setTimeout(function(){rep(false,'rt_timeout')},40000);window.addEventListener('message',on);return function(){done=true;clearTimeout(tm);window.removeEventListener('message',on)}}
-function rutube(box,id,ch){box.innerHTML='';var f=document.createElement('iframe');f.src='https://rutube.ru/play/embed/'+id;f.setAttribute('allow','clipboard-write; autoplay; fullscreen; picture-in-picture; encrypted-media');f.setAttribute('allowfullscreen','');f.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;background:#000';box.appendChild(f);if(ch)cancelRutube=rtWatch(f,ch);var n=0;f.addEventListener('load',function(){var iv=setInterval(function(){try{f.contentWindow.postMessage(JSON.stringify({type:'player:play',data:{}}),'https://rutube.ru')}catch(e){}if(++n>10)clearInterval(iv)},700)})}
+function rutube(box,id,ch){box.innerHTML='';var f=document.createElement('iframe');f.src='https://rutube.ru/play/embed/'+id;f.setAttribute('allow','clipboard-write; autoplay; fullscreen; picture-in-picture; encrypted-media');f.setAttribute('allowfullscreen','');f.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;background:#000';box.appendChild(f);if(ch)cancelRutube=rtWatch(f,ch,function(){
+  var a=document.createElement('a');a.href='https://rutube.ru/live/video/'+id+'/';a.target='_blank';a.rel='noopener noreferrer';
+  a.textContent=['ru','uk','bg'].indexOf(lc)>=0?'Открыть на RUTUBE ↗':'Open on RUTUBE ↗';
+  a.style.cssText='position:absolute;top:8px;right:8px;padding:8px;color:#fff;background:#15151d;border-radius:6px;z-index:1';box.appendChild(a);
+});var n=0;f.addEventListener('load',function(){var iv=setInterval(function(){try{f.contentWindow.postMessage(JSON.stringify({type:'player:play',data:{}}),'https://rutube.ru')}catch(e){}if(++n>10)clearInterval(iv)},700)})}
 function offline(box,c){var ru=['ru','uk','bg'].indexOf(lc)>=0||!THANK[lc];var o=document.createElement('div');o.className='ov';var t=document.createElement('div');
   t.textContent=ru?c.n+' временно недоступен: источник трансляции не отвечает. Пока можно посмотреть:':c.n+' is temporarily unavailable: its stream source is not responding. Watch meanwhile:';o.appendChild(t);
   var w=document.createElement('div');w.style.cssText='display:flex;gap:8px;flex-wrap:wrap;justify-content:center';
@@ -167,8 +178,24 @@ function start(c,tries){
   var ld=document.createElement('div');ld.className='ov';ld.style.pointerEvents='none';ld.innerHTML='<div class="sp"></div><div>'+T.load+'</div>';
   var v=document.createElement('video');v.controls=true;v.autoplay=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.setAttribute('x-webkit-airplay','allow');vidEl=v;box.appendChild(v);box.appendChild(ld);
   var done=false,fails=0,t=startT=setTimeout(function(){bad(true)},30000);
-  if(!tries){clearTimeout(fbT);if(RT_FB[c.i])fbT=setTimeout(function(){if(cur!==c)return;var vv=box.querySelector('video');if(vv&&vv.readyState>=3&&!vv.paused)return;stop();rutube(box,RT_FB[c.i],c.i)},RT_LONG[c.i]?55000:25000)}
-  function ok(){if(done)return;done=true;clearTimeout(t);clearTimeout(fbT);ld.remove();if(PREEMPTIVE.indexOf(c.i)>=0){preT=setTimeout(function(){if(cur===c&&vidEl===v&&v.readyState>=3)start(c)},6*60*1000)}}
+  if(!tries&&RT_FB[c.i]){
+    var started=false,lastVideo=null,lastTime=0,lastProgress=Date.now();
+    function checkFallback(){
+      if(cur!==c)return;
+      var current=vidEl;
+      if(current!==lastVideo){lastVideo=current;lastTime=0}
+      if(current&&current.readyState>=2&&!current.paused&&current.currentTime!==lastTime){
+        started=true;lastTime=current.currentTime;lastProgress=Date.now();
+      }
+      if(document.hidden||(started&&current&&current.paused))lastProgress=Date.now();
+      if(Date.now()-lastProgress<(started||!RT_LONG[c.i]?25000:55000)){
+        fbT=setTimeout(checkFallback,1000);return;
+      }
+      stop();rutube(box,RT_FB[c.i],c.i);
+    }
+    fbT=setTimeout(checkFallback,1000);
+  }
+  function ok(){if(done)return;done=true;clearTimeout(t);ld.remove();if(PREEMPTIVE.indexOf(c.i)>=0){preT=setTimeout(function(){if(cur===c&&vidEl===v&&v.readyState>=3)start(c)},6*60*1000)}}
   function bad(retry){if(done||cur!==c||vidEl!==v)return;if(retry&&tries<PROXIES.length-1&&cur===c){clearTimeout(t);nextProxy();return start(c,tries+1)}done=true;clearTimeout(t);ld.remove();try{v.pause()}catch(e){}if(hls){try{hls.destroy()}catch(e){}hls=null}err(box)}
   v.addEventListener('playing',ok);v.addEventListener('error',function(){bad(true)});
   var M2=IOSX&&MP2.indexOf(c.i)>=0&&window.MP2Audio&&window.MP2Decoder;
