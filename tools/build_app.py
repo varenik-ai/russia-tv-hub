@@ -179,7 +179,8 @@ function rtWatch(f,ch,onFailure){var t0=Date.now(),done=false,tm;function rep(ok
     if(d.type==='player:playOptionsLoaded'&&d.data&&d.data.playOptions&&d.data.playOptions.acl_access&&d.data.playOptions.acl_access.allowed===false)rep(false,'rt_blocked');
     else if(d.type==='player:changeState'&&d.data&&d.data.state==='playing')rep(true)}
   tm=setTimeout(function(){rep(false,'rt_timeout')},40000);window.addEventListener('message',on);return function(){done=true;clearTimeout(tm);window.removeEventListener('message',on)}}
-function rutube(box,id,ch){box.innerHTML='';var f=document.createElement('iframe');f.src='https://rutube.ru/play/embed/'+id;f.setAttribute('allow','clipboard-write; autoplay; fullscreen; picture-in-picture; encrypted-media');f.setAttribute('allowfullscreen','');f.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;background:#000';box.appendChild(f);if(ch)cancelRutube=rtWatch(f,ch,function(){
+function rutube(box,id,ch,onFailure){box.innerHTML='';var f=document.createElement('iframe');f.src='https://rutube.ru/play/embed/'+id;f.setAttribute('allow','clipboard-write; autoplay; fullscreen; picture-in-picture; encrypted-media');f.setAttribute('allowfullscreen','');f.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;background:#000';box.appendChild(f);if(ch)cancelRutube=rtWatch(f,ch,function(){
+  if(onFailure)return onFailure();
   var a=document.createElement('a');a.href='https://rutube.ru/live/video/'+id+'/';a.target='_blank';a.rel='noopener noreferrer';
   a.textContent=['ru','uk','bg'].indexOf(lc)>=0?'Открыть на RUTUBE ↗':'Open on RUTUBE ↗';
   a.style.color='#fff';
@@ -193,7 +194,7 @@ function offline(box,c){var ru=['ru','uk','bg'].indexOf(lc)>=0||!THANK[lc];var o
   OFF[c.i].forEach(function(id){var a=D.filter(function(x){return x.i===id})[0];if(!a)return;var b=document.createElement('button');b.type='button';b.textContent=a.n;b.onclick=function(){open(id)};w.appendChild(b)});
   var a=document.createElement('a');a.href=c.i==='rentv'?'https://rutube.ru/feeds/rentv/efir/':'https://matchtv.ru/video/channel/matchtv';a.target='_blank';a.rel='noopener noreferrer';a.textContent=ru?'Открыть официальный эфир':'Open official live stream';a.style.color='inherit';
   o.appendChild(a);if(RODNOE[c.i])o.appendChild(rodnoeButton(c.i));o.appendChild(w);box.appendChild(o)}
-function start(c,tries){
+function start(c,tries,skipRutube){
   tries=tries||0;stop(tries>0);var box=$('box');box.setAttribute('data-name',c.n);
   if(OFF[c.i]){offline(box,c);return}
   if(RT_MAIN[c.i]){rutube(box,RT_MAIN[c.i],c.i);return}
@@ -201,7 +202,7 @@ function start(c,tries){
   var ld=document.createElement('div');ld.className='ov';ld.style.pointerEvents='none';ld.innerHTML='<div class="sp"></div><div>'+T.load+'</div>';
   var v=document.createElement('video');v.controls=true;v.autoplay=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.setAttribute('x-webkit-airplay','allow');vidEl=v;box.appendChild(v);box.appendChild(ld);
   var done=false,fails=0,t=startT=setTimeout(function(){bad(true)},30000);
-  if(!tries&&(RT_FB[c.i]||c.i==='muzykaPervogo')){
+  if(!tries&&((!skipRutube&&RT_FB[c.i])||c.i==='muzykaPervogo')){
     var started=false,lastVideo=null,lastTime=0,lastProgress=Date.now();
     function checkFallback(){
       if(cur!==c)return;
@@ -221,7 +222,7 @@ function start(c,tries){
     fbT=setTimeout(checkFallback,1000);
   }
   function ok(){if(done)return;done=true;clearTimeout(t);ld.remove();if(PREEMPTIVE.indexOf(c.i)>=0){preT=setTimeout(function(){if(cur===c&&vidEl===v&&v.readyState>=3)start(c)},6*60*1000)}}
-  function bad(retry){if(done||cur!==c||vidEl!==v)return;if(retry&&tries<PROXIES.length-1&&cur===c){clearTimeout(t);nextProxy();return start(c,tries+1)}done=true;clearTimeout(t);ld.remove();try{v.pause()}catch(e){}if(hls){try{hls.destroy()}catch(e){}hls=null}
+  function bad(retry){if(done||cur!==c||vidEl!==v)return;if(retry&&tries<PROXIES.length-1&&cur===c){clearTimeout(t);nextProxy();return start(c,tries+1,skipRutube)}done=true;clearTimeout(t);ld.remove();try{v.pause()}catch(e){}if(hls){try{hls.destroy()}catch(e){}hls=null}
     if(c.i==='muzykaPervogo'){stop();rodnoePlayer(box,c.i);return}
     err(box)}
   v.addEventListener('playing',ok);v.addEventListener('error',function(){bad(true)});
@@ -327,11 +328,33 @@ $('tv-go').onclick=function(){
     if(!d.tv){$('tv-err').textContent=T.tvBad;return}
     tvSetId(d.tv);$('tv-modal').style.display='none';if(cur)tvSend(cur)
   }).catch(function(){$('tv-err').textContent=T.tvNet})};
+var openSerial=0,appCountry='';
+function startOpenedChannel(c,serial){
+  if(c.i!=='rossiya1')return start(c);
+  stop();
+  function play(country){
+    if(cur!==c||serial!==openSerial)return;
+    if(country!=='FR'&&country!=='BG')return start(c);
+    var box=$('box');box.setAttribute('data-name',c.n);
+    rutube(box,RT_FB[c.i],c.i,function(){
+      if(cur===c&&serial===openSerial)start(c,0,true);
+    });
+  }
+  if(appCountry)return play(appCountry);
+  var waiting=true,timer=setTimeout(function(){waiting=false;play('')},1200);
+  fetch('https://rtv-monitor.dyaltd.workers.dev/geo').then(function(r){
+    if(!r.ok)throw new Error('Country lookup failed');
+    return r.json();
+  }).then(function(data){
+    if(/^[A-Z]{2}$/.test(data.cc)&&data.cc!=='XX')appCountry=data.cc;
+    if(waiting){clearTimeout(timer);play(appCountry)}
+  },function(){if(waiting){clearTimeout(timer);play('')}});
+}
 function open(id){
   var c=D.filter(function(x){return x.i===id})[0];if(!c)return;cur=c;
   $('pl').style.display='block';
   $('vn').textContent=c.n;$('vd').textContent=c.d;
-  NAT=false;TVON=false;acts(c);start(c);plh();
+  NAT=false;TVON=false;acts(c);startOpenedChannel(c,++openSerial);plh();
   [].forEach.call($('list').querySelectorAll('.row'),function(r){r.classList.toggle('on',r.dataset.id===id)});
   if(tg&&tg.BackButton)tg.BackButton.show();
   try{history.replaceState(null,'','#'+id)}catch(e){}
