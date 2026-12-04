@@ -138,12 +138,20 @@ function stop(keepFallback){clearTimeout(preT);clearTimeout(startT);if(!keepFall
 function streamUrl(c){return PROXIES[pxi%PROXIES.length]+'/stream?channel='+c.i}
 function nextProxy(){pxFail[pxi%PROXIES.length]=Date.now();for(var i=1;i<=PROXIES.length;i++){var j=(pxi+i)%PROXIES.length;if(!pxFail[j]||Date.now()-pxFail[j]>90000){pxi+=i;return}}pxi++}
 var EXTERNAL={spb:'https://tvspb.ru/live/',karusel:'https://www.karusel-tv.ru/live'};
+var RODNOE={muzykaPervogo:'muzyka-pervogo',domkino:'dom-kino',rossiya1:'rossiya-1',ntv:'ntv',rentv:'ren-tv'};
+function rodnoeButton(id){
+  var b=document.createElement('button');b.type='button';
+  b.textContent=['ru','uk','bg'].indexOf(lc)>=0?'Смотреть на РодноеТВ ↗':'Watch on RodnoeTV ↗';
+  b.onclick=function(){ext('https://rodnoetv.com/telekanal/'+RODNOE[id])};
+  return b;
+}
 function err(box){var o=document.createElement('div');o.className='ov';o.innerHTML='<div style="font-size:30px">⚠</div><div></div><button type="button"></button>';o.children[1].textContent=T.err;o.children[2].textContent=T.retry;o.children[2].onclick=function(){start(cur)};
   if(EXTERNAL[cur.i]){
     var b=document.createElement('button');b.type='button';
     b.textContent=['ru','uk','bg'].indexOf(lc)>=0?'Открыть эфир телеканала ↗':'Open the broadcaster’s live stream ↗';
     b.onclick=function(){ext(EXTERNAL[cur.i])};o.appendChild(b);
   }
+  if(RODNOE[cur.i])o.appendChild(rodnoeButton(cur.i));
   box.appendChild(o)}
 /* 29.11.2026: каналы без рабочего источника (fs.uplink.kz 403 с 23.11) — вместо плеера сообщение и похожие каналы, поток не запрашивается.
    Когда источник заработает, убрать канал из OFF (на сайте — assets/offline.js). */
@@ -162,14 +170,17 @@ function rtWatch(f,ch,onFailure){var t0=Date.now(),done=false,tm;function rep(ok
 function rutube(box,id,ch){box.innerHTML='';var f=document.createElement('iframe');f.src='https://rutube.ru/play/embed/'+id;f.setAttribute('allow','clipboard-write; autoplay; fullscreen; picture-in-picture; encrypted-media');f.setAttribute('allowfullscreen','');f.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;background:#000';box.appendChild(f);if(ch)cancelRutube=rtWatch(f,ch,function(){
   var a=document.createElement('a');a.href='https://rutube.ru/live/video/'+id+'/';a.target='_blank';a.rel='noopener noreferrer';
   a.textContent=['ru','uk','bg'].indexOf(lc)>=0?'Открыть на RUTUBE ↗':'Open on RUTUBE ↗';
-  a.style.cssText='position:absolute;top:8px;right:8px;padding:8px;color:#fff;background:#15151d;border-radius:6px;z-index:1';box.appendChild(a);
+  a.style.color='#fff';
+  var links=document.createElement('div');
+  links.style.cssText='position:absolute;top:8px;right:8px;padding:8px;color:#fff;background:#15151d;border-radius:6px;z-index:1;display:flex;flex-wrap:wrap;gap:8px';
+  links.appendChild(a);if(RODNOE[ch])links.appendChild(rodnoeButton(ch));box.appendChild(links);
 });var n=0;f.addEventListener('load',function(){var iv=setInterval(function(){try{f.contentWindow.postMessage(JSON.stringify({type:'player:play',data:{}}),'https://rutube.ru')}catch(e){}if(++n>10)clearInterval(iv)},700)})}
 function offline(box,c){var ru=['ru','uk','bg'].indexOf(lc)>=0||!THANK[lc];var o=document.createElement('div');o.className='ov';var t=document.createElement('div');
   t.textContent=ru?c.n+' временно недоступен: источник трансляции не отвечает. Пока можно посмотреть:':c.n+' is temporarily unavailable: its stream source is not responding. Watch meanwhile:';o.appendChild(t);
   var w=document.createElement('div');w.style.cssText='display:flex;gap:8px;flex-wrap:wrap;justify-content:center';
   OFF[c.i].forEach(function(id){var a=D.filter(function(x){return x.i===id})[0];if(!a)return;var b=document.createElement('button');b.type='button';b.textContent=a.n;b.onclick=function(){open(id)};w.appendChild(b)});
   var a=document.createElement('a');a.href=c.i==='rentv'?'https://rutube.ru/feeds/rentv/efir/':'https://matchtv.ru/video/channel/matchtv';a.target='_blank';a.rel='noopener noreferrer';a.textContent=ru?'Открыть официальный эфир':'Open official live stream';a.style.color='inherit';
-  o.appendChild(a);o.appendChild(w);box.appendChild(o)}
+  o.appendChild(a);if(RODNOE[c.i])o.appendChild(rodnoeButton(c.i));o.appendChild(w);box.appendChild(o)}
 function start(c,tries){
   tries=tries||0;stop(tries>0);var box=$('box');box.setAttribute('data-name',c.n);
   if(OFF[c.i]){offline(box,c);return}
