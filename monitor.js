@@ -28,7 +28,27 @@
   function hostOf(u) { try { return new URL(u, location.href).hostname; } catch (e) { return ''; } }
   function chOf(u) { var m = /[?&]channel=([\w-]+)/.exec(u || ''); return m ? m[1] : ''; }
   function altOf(u) { var m = /[?&]alt=(\d+)/.exec(u || ''); return m ? +m[1] : 0; }
-  function withAlt(u, a) { u = u.replace(/([?&])alt=\d+&?/, '$1').replace(/[?&]$/, ''); return a ? u + (u.indexOf('?') < 0 ? '?' : '&') + 'alt=' + a : u; }
+  var ROSS24_BACKUP = 'https://stream.smotrim.ru/hls2/russia24_int/playlist_3.m3u8';
+  function playbackUrl(u) {
+    if (chOf(u) !== 'rossiya24' || altOf(u) !== 2) return u;
+    var p = new URL(u, location.href);
+    if (p.pathname !== '/stream') return u;
+    p.pathname = '/playlist';
+    p.searchParams.set('url', ROSS24_BACKUP);
+    return p.href;
+  }
+  function withAlt(u, a) {
+    if (chOf(u) === 'rossiya24' && altOf(u) === 2) {
+      var p = new URL(u, location.href);
+      if (p.pathname === '/playlist' && p.searchParams.get('url') === ROSS24_BACKUP) {
+        p.pathname = '/stream';
+        p.searchParams.delete('url');
+        u = p.href;
+      }
+    }
+    u = u.replace(/([?&])alt=\d+&?/, '$1').replace(/[?&]$/, '');
+    return playbackUrl(a ? u + (u.indexOf('?') < 0 ? '?' : '&') + 'alt=' + a : u);
+  }
   function altGet(ch) { try { var e = (JSON.parse(localStorage.getItem(KEYA) || '{}') || {})[ch]; if (e && Date.now() - e.t < TTL) return e.a | 0; } catch (x) {} return 0; }
   function altSet(ch, a) { try { var o = JSON.parse(localStorage.getItem(KEYA) || '{}') || {}; if (a) o[ch] = { a: a, t: Date.now() }; else delete o[ch]; localStorage.setItem(KEYA, JSON.stringify(o)); } catch (x) {} }
   var pend = {};   // источник, выбранный при переключении на этой странице (в память; в localStorage попадает только после удачного запуска)
@@ -100,7 +120,8 @@
     var v = e.target; if (!v || v.tagName !== 'VIDEO') return;
     var src = v.currentSrc || v.src || ''; if (!src || src.indexOf('blob:') === 0) return;
     var ch = chOf(src);
-    if (ch && ALTS[ch] && !altOf(src) && altEff(ch) > 0) { v.src = withAlt(src, altEff(ch)); return; }   // запомненный рабочий источник
+    var target = ch && ALTS[ch] && !altOf(src) && altEff(ch) > 0 ? withAlt(src, altEff(ch)) : playbackUrl(src);
+    if (target !== src) { v.src = target; return; }
     begin(ch, src, null, v);
   }, true);
   document.addEventListener('error', function (e) {
@@ -116,6 +137,7 @@
       try {
         var ch = chOf(url);
         if (ch && ALTS[ch] && !altOf(url) && altEff(ch) > 0) url = withAlt(url, altEff(ch));
+        url = playbackUrl(url);
         begin(ch, url, this);
         if (!this.__rtvOn) {
           var owner = this;
