@@ -10,7 +10,11 @@
   if (window.__rtvMon) return; window.__rtvMon = 1;
   var DNT = navigator.doNotTrack === '1' || window.doNotTrack === '1';
   var ENDPOINT = 'https://rtv-monitor.dyaltd.workers.dev/r', TIMEOUT_MS = 40000, ALT_TIMEOUT_MS = 25000, MAX_REPORTS = 8, sent = 0;
-  var ALTS = { perviy: 1, spb: 1, muzykaPervogo: 1, rossiya1: 1, rossiya24: 2, ntv: 2, tvc: 2, kultura: 1, karusel: 1, domkino: 1, zvezda: 2, muztv: 1, rtrEuro: 1, rtrUsa: 1, tv3: 1, kinohit: 1, kinosvidanie: 1, mult: 1 };   // число запасных источников (как в ALT_CHAINS воркера)
+  var ALTS = { perviy: 1, spb: 1, muzykaPervogo: 1, rossiya1: 1, rossiya24: 2, ntv: 2, tvc: 2, kultura: 1, karusel: 1, domkino: 1, zvezda: 2, muztv: 1, rtrEuro: 1, rtrUsa: 1, tv3: 1, kinohit: 1, kinosvidanie: 1, mult: 1, nasheKino: 1, indiyskoekino: 1 };
+  var SPORIO = {
+    nasheKino: 'https://sporio.tv/api/proxy?url=http%3A%2F%2F185.121.1.163%3A8083%2FNasheNovoeKino%2Findex.m3u8',
+    indiyskoekino: 'https://sporio.tv/api/proxy?url=http%3A%2F%2F185.121.1.163%3A8083%2FIndiyskoeKino%2Findex.m3u8'
+  };
   var KEYA = 'rtv_alt', TTL = 6 * 3600e3, MAX_SW = 4, sw = 0;
   var UA = navigator.userAgent || '';
   var SRC = /github\.io$/.test(location.hostname) ? 'app' : 'site';
@@ -30,7 +34,9 @@
   function altOf(u) { var m = /[?&]alt=(\d+)/.exec(u || ''); return m ? +m[1] : 0; }
   var ROSS24_BACKUP = 'https://stream.smotrim.ru/hls2/russia24_int/playlist_3.m3u8';
   function playbackUrl(u) {
-    if (chOf(u) !== 'rossiya24' || altOf(u) !== 2) return u;
+    var ch = chOf(u);
+    if (SPORIO[ch] && altOf(u) === 1) return SPORIO[ch];
+    if (ch !== 'rossiya24' || altOf(u) !== 2) return u;
     var p = new URL(u, location.href);
     if (p.pathname !== '/stream') return u;
     p.pathname = '/playlist';
@@ -47,21 +53,27 @@
       }
     }
     u = u.replace(/([?&])alt=\d+&?/, '$1').replace(/[?&]$/, '');
+    if (SPORIO[chOf(u)]) return u + '&alt=' + a;
     return playbackUrl(a ? u + (u.indexOf('?') < 0 ? '?' : '&') + 'alt=' + a : u);
   }
   function altGet(ch) { try { var e = (JSON.parse(localStorage.getItem(KEYA) || '{}') || {})[ch]; if (e && Date.now() - e.t < TTL) return e.a | 0; } catch (x) {} return 0; }
   function altSet(ch, a) { try { var o = JSON.parse(localStorage.getItem(KEYA) || '{}') || {}; if (a) o[ch] = { a: a, t: Date.now() }; else delete o[ch]; localStorage.setItem(KEYA, JSON.stringify(o)); } catch (x) {} }
   var pend = {};   // источник, выбранный при переключении на этой странице (в память; в localStorage попадает только после удачного запуска)
   function altEff(ch) { return pend[ch] != null ? pend[ch] : altGet(ch); }
+  function preferredUrl(ch, u) {
+    if (SPORIO[ch]) return /[?&]alt=\d+/.test(u) ? u : withAlt(u, pend[ch] != null ? pend[ch] : 1);
+    if (ALTS[ch] && !altOf(u) && altEff(ch) > 0) return withAlt(u, altEff(ch));
+    return u;
+  }
   window.rtvMonSend = function (p) { try { send(p); } catch (e) {} };   // 02.12.2026: для offline.js — отчёты о запуске эфира Rutube (iframe, мониторинг его иначе не видит)
   var cur = null;
-  function begin(ch, url, hls, video) {
+  function begin(ch, url, hls, video, source) {
     if (!ch) return;
     if (cur && !cur.done && cur.ch === ch && cur.url === url &&
         cur.hls === (hls || null) && cur.video === (video || null)) return;
     if (cur && cur.timer) clearTimeout(cur.timer);
     var alt = altOf(url);
-    var a = cur = { ch: ch, url: url, alt: alt, w: hostOf(url) + (alt ? ':a' + alt : ''), hls: hls || null, video: video || null, t0: Date.now(), done: false, played: false, dropped: false, fh: '' };
+    var a = cur = { ch: ch, url: url, alt: alt, w: hostOf(source || url) + (alt ? ':a' + alt : ''), hls: hls || null, video: video || null, t0: Date.now(), done: false, played: false, dropped: false, fh: '' };
     a.timer = setTimeout(function () { fail(a, 'timeout', 0, ''); }, ALTS[ch] ? ALT_TIMEOUT_MS : TIMEOUT_MS);   // 01.12.2026: возвращено 25 с — с 15 с (30.11) неудачи выросли с 9% до 30%: поток бросался за секунды до первого кадра. // 23.11.2026: где есть запасной источник, ждём 25 с, а не 40: средний первый кадр 4-9 с, а за 40 с зритель уходит
   }
   // 01.12.2026: заглушки источников (видео-«затычка» вместо эфира) — неудача, а не успех: Ростелеком/Wink за пределами РФ отдаёт
@@ -120,7 +132,9 @@
     var v = e.target; if (!v || v.tagName !== 'VIDEO') return;
     var src = v.currentSrc || v.src || ''; if (!src || src.indexOf('blob:') === 0) return;
     var ch = chOf(src);
-    var target = ch && ALTS[ch] && !altOf(src) && altEff(ch) > 0 ? withAlt(src, altEff(ch)) : playbackUrl(src);
+    var route = preferredUrl(ch, src);
+    var target = playbackUrl(route);
+    if (SPORIO[ch]) begin(ch, route, null, v, target);
     if (target !== src) { v.src = target; return; }
     begin(ch, src, null, v);
   }, true);
@@ -136,9 +150,9 @@
     H.prototype.loadSource = function (url) {
       try {
         var ch = chOf(url);
-        if (ch && ALTS[ch] && !altOf(url) && altEff(ch) > 0) url = withAlt(url, altEff(ch));
-        url = playbackUrl(url);
-        begin(ch, url, this);
+        var route = preferredUrl(ch, url);
+        url = playbackUrl(route);
+        begin(ch, SPORIO[ch] ? route : url, this, null, url);
         if (!this.__rtvOn) {
           var owner = this;
           this.__rtvOn = 1;
