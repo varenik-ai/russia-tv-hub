@@ -14,7 +14,7 @@ html=r'''<!doctype html>
 <script src="player-ui.js?v=4"></script>
 <script src="mp2-decoder.js?v=1"></script>
 <script src="mp2-audio.js?v=2"></script>
-<script src="monitor.js?v=27"></script>
+<script src="monitor.js?v=28"></script>
 <script>
 /* Меньше запросов к воркерам: hls.js обновляет плейлист прямо у источника, а не через воркер (/playlist?url=...).
    Только для источников с открытым CORS. v3: при ошибке или зависании источник отключается на 2 минуты, потом снова пробуем;
@@ -167,7 +167,7 @@ function err(box){var o=document.createElement('div');o.className='ov';o.innerHT
   box.appendChild(o)}
 /* 29.11.2026: каналы без рабочего источника (fs.uplink.kz 403 с 23.11) — вместо плеера сообщение и похожие каналы, поток не запрашивается.
    Когда источник заработает, убрать канал из OFF (на сайте — assets/offline.js). */
-var OFF={rentv:['sts','tnt','pyatnica'],matchtv:['vijuSport']};   /* 01.12.2026: Ростелеком откатан (за пределами РФ — заставка Wink) */
+var OFF={matchtv:['vijuSport']};   /* 01.12.2026: Ростелеком откатан (за пределами РФ — заставка Wink) */
 /* 01.12.2026: официальный встраиваемый плеер Rutube (как на сайте, assets/offline.js): RT_MAIN — сразу вместо нашего плеера (Пятница!),
    RT_FB — если наш поток не дал кадра за 25 с, показывается эфир Rutube. */
 var RT_MAIN={pyatnica:'9f87a9a0cecbe773be6fddcbd93585ac',tv3:'7bf12d9c050f9a7ef3728db5730432ae'},RT_FB={pyatyy:'b2b32a7d6f2323f3a113ff44b0404bf2',soloviev:'c9b87c0b00cfff9b37f95b9c8e4eed42',mir:'afef67d151b5a607dee1ef0aa299a52c',tnt:'546602986e6a424d74d594876ddb3f04',moskva24:'ca70d39eba2e8771358bbcb4bfbad860',
@@ -226,7 +226,7 @@ function start(c,tries,skipRutube){
     if(c.i==='muzykaPervogo'){stop();rodnoePlayer(box,c.i);return}
     err(box)}
   v.addEventListener('playing',ok);v.addEventListener('error',function(){bad(true)});
-  var M2=IOSX&&MP2.indexOf(c.i)>=0&&window.MP2Audio&&window.MP2Decoder;
+  var M2=(c.i==='rentv'||(IOSX&&MP2.indexOf(c.i)>=0))&&window.MP2Audio&&window.MP2Decoder;
   if(!NAT&&window.Hls&&Hls.isSupported()){
     var hcfg={lowLatencyMode:false,maxBufferLength:20,capLevelToPlayerSize:true,startLevel:0,manifestLoadingTimeOut:8000,manifestLoadingMaxRetry:1,levelLoadingTimeOut:8000,levelLoadingMaxRetry:2};
     if(M2){hcfg.fLoader=MP2Audio.loader(Hls);MP2Audio.attach(v)}

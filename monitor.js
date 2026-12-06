@@ -10,13 +10,18 @@
   if (window.__rtvMon) return; window.__rtvMon = 1;
   var DNT = navigator.doNotTrack === '1' || window.doNotTrack === '1';
   var ENDPOINT = 'https://rtv-monitor.dyaltd.workers.dev/r', TIMEOUT_MS = 40000, ALT_TIMEOUT_MS = 25000, MAX_REPORTS = 8, sent = 0;
-  var ALTS = { perviy: 1, spb: 1, muzykaPervogo: 1, rossiya1: 1, rossiya24: 2, ntv: 2, tvc: 2, kultura: 1, karusel: 1, domkino: 1, zvezda: 2, muztv: 1, rtrEuro: 1, rtrUsa: 1, tv3: 1, kinohit: 1, kinosvidanie: 1, mult: 1, nasheKino: 1, indiyskoekino: 1, ohotarybalka: 1, kinodetektiv: 1, kinopremiera: 1 };
+  var ALTS = { perviy: 1, spb: 1, muzykaPervogo: 1, rossiya1: 1, rossiya24: 2, ntv: 2, tvc: 2, kultura: 1, karusel: 1, domkino: 1, zvezda: 2, muztv: 1, rtrEuro: 1, rtrUsa: 1, tv3: 1, kinohit: 1, kinosvidanie: 1, mult: 1, nasheKino: 1, indiyskoekino: 1, ohotarybalka: 1, kinodetektiv: 1, kinopremiera: 1, kinosemya: 1, muzhskoeKino: 1, mosfilm: 1, kinoman: 1, rentv: 1 };
   var SPORIO = {
     nasheKino: 'https://sporio.tv/api/proxy?url=http%3A%2F%2F185.121.1.163%3A8083%2FNasheNovoeKino%2Findex.m3u8',
     indiyskoekino: 'https://sporio.tv/api/proxy?url=http%3A%2F%2F185.121.1.163%3A8083%2FIndiyskoeKino%2Findex.m3u8',
     ohotarybalka: 'https://sporio.tv/api/proxy?url=http%3A%2F%2F185.121.1.163%3A8083%2FOhotaRybalka%2Findex.m3u8',
     kinodetektiv: 'https://sporio.tv/api/proxy?url=http%3A%2F%2F185.121.1.163%3A8083%2FTV1000RusskoeKino%2Findex.m3u8',
-    kinopremiera: 'https://sporio.tv/api/proxy?url=http%3A%2F%2F185.121.1.163%3A8083%2FKinopremyera%2Findex.m3u8'
+    kinopremiera: 'https://sporio.tv/api/proxy?url=http%3A%2F%2F185.121.1.163%3A8083%2FKinopremyera%2Findex.m3u8',
+    kinosemya: 'https://sporio.tv/api/proxy?url=http%3A%2F%2F185.121.1.163%3A8083%2FKinosemya%2Findex.m3u8',
+    muzhskoeKino: 'https://sporio.tv/api/proxy?url=http%3A%2F%2F185.121.1.163%3A8083%2FMuzhskoeKino%2Findex.m3u8',
+    mosfilm: 'https://sporio.tv/api/proxy?url=http%3A%2F%2F185.121.1.163%3A8083%2FMosfilm%2Findex.m3u8',
+    kinoman: 'https://sporio.tv/api/proxy?url=http%3A%2F%2F185.121.1.163%3A8083%2FKinoman%2Findex.m3u8',
+    rentv: 'https://sporio.tv/api/proxy?url=http%3A%2F%2F185.23.80.23%3A8080%2FREN%2Findex.m3u8'
   };
   var KEYA = 'rtv_alt', TTL = 6 * 3600e3, MAX_SW = 4, sw = 0;
   var UA = navigator.userAgent || '';
