@@ -68,9 +68,12 @@
   function altSet(ch, a) { try { var o = JSON.parse(localStorage.getItem(KEYA) || '{}') || {}; if (a) o[ch] = { a: a, t: Date.now() }; else delete o[ch]; localStorage.setItem(KEYA, JSON.stringify(o)); } catch (x) {} }
   var pend = {};   // источник, выбранный при переключении на этой странице (в память; в localStorage попадает только после удачного запуска)
   function altEff(ch) { return pend[ch] != null ? pend[ch] : altGet(ch); }
+  function hasAlternate(ch) {
+    return ALTS[ch] && !(ch === 'rossiya1' && SRC === 'app' && DEV === 'android' && window.appCountry === 'DE');
+  }
   function preferredUrl(ch, u) {
     if (SPORIO[ch]) return /[?&]alt=\d+/.test(u) ? u : withAlt(u, pend[ch] != null ? pend[ch] : 1);
-    if (ALTS[ch] && !altOf(u) && altEff(ch) > 0) return withAlt(u, altEff(ch));
+    if (hasAlternate(ch) && !altOf(u) && altEff(ch) > 0) return withAlt(u, altEff(ch));
     return u;
   }
   window.rtvMonSend = function (p) { try { send(p); } catch (e) {} };   // 02.12.2026: для offline.js — отчёты о запуске эфира Rutube (iframe, мониторинг его иначе не видит)
@@ -94,7 +97,7 @@
     send({ c: a.ch, o: 1, k: 's', w: a.w, x: a.fh, t: Date.now() - a.t0 });
   }
   function switchAlt(a) {
-    var n = ALTS[a.ch]; if (!n || sw >= MAX_SW) return; sw++;
+    var n = hasAlternate(a.ch); if (!n || sw >= MAX_SW) return; sw++;
     var next = a.alt + 1 > n ? 0 : a.alt + 1; pend[a.ch] = next;
     var nu = withAlt(a.url, next);
     setTimeout(function () {
