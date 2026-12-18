@@ -138,7 +138,7 @@ function stop(keepFallback){clearTimeout(preT);clearTimeout(startT);if(!keepFall
 function streamUrl(c){return PROXIES[pxi%PROXIES.length]+'/stream?channel='+c.i}
 function nextProxy(){pxFail[pxi%PROXIES.length]=Date.now();for(var i=1;i<=PROXIES.length;i++){var j=(pxi+i)%PROXIES.length;if(!pxFail[j]||Date.now()-pxFail[j]>90000){pxi+=i;return}}pxi++}
 var EXTERNAL={rentv:'https://rutube.ru/feeds/rentv/efir/',spb:'https://tvspb.ru/live/',karusel:'https://www.karusel-tv.ru/live'};
-var RODNOE={muzykaPervogo:'muzyka-pervogo',domkino:'dom-kino',rossiya1:'rossiya-1',ntv:'ntv',rentv:'ren-tv'};
+var RODNOE={istoriya:'istoriya',viju:'viju-tv1000',kinokomediya:'viju-plus-premiere',vijuSport:'viju-plus-sport',planeta:'zhivaya-planeta',zhivotnye:'domashnie-zhivotnye',zdorovoe:'zdorovoe-tv',muzykaPervogo:'muzyka-pervogo',domkino:'dom-kino',rossiya1:'rossiya-1',ntv:'ntv',rentv:'ren-tv'};
 function rodnoeButton(id){
   var b=document.createElement('button');b.type='button';
   b.textContent=['ru','uk','bg'].indexOf(lc)>=0?'Смотреть на РодноеТВ ↗':'Watch on RodnoeTV ↗';
