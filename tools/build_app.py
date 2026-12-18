@@ -14,7 +14,7 @@ html=r'''<!doctype html>
 <script src="player-ui.js?v=4"></script>
 <script src="mp2-decoder.js?v=1"></script>
 <script src="mp2-audio.js?v=2"></script>
-<script src="monitor.js?v=29"></script>
+<script src="monitor.js?v=30"></script>
 <script>
 /* Меньше запросов к воркерам: hls.js обновляет плейлист прямо у источника, а не через воркер (/playlist?url=...).
    Только для источников с открытым CORS. v3: при ошибке или зависании источник отключается на 2 минуты, потом снова пробуем;
@@ -204,7 +204,7 @@ function start(c,tries,skipRutube){
   var germanAndroidRussia1=c.i==='rossiya1'&&appCountry==='DE'&&/Android/.test(navigator.userAgent);
   var startupWait=germanAndroidRussia1?26000:RT_QUICK[c.i]?18000:RT_LONG[c.i]?55000:25000;
   var done=false,fails=0,t=startT=setTimeout(function(){bad(true)},30000);
-  if(!tries&&((!skipRutube&&RT_FB[c.i])||c.i==='muzykaPervogo')){
+  if(!tries&&((!skipRutube&&RT_FB[c.i]&&!(c.i==='ntv'&&['DE','US'].indexOf(appCountry)>=0))||c.i==='muzykaPervogo')){
     var started=false,lastVideo=null,lastTime=0,lastProgress=Date.now();
     function checkFallback(){
       if(cur!==c)return;
@@ -334,6 +334,9 @@ $('tv-go').onclick=function(){
     tvSetId(d.tv);$('tv-modal').style.display='none';if(cur)tvSend(cur)
   }).catch(function(){$('tv-err').textContent=T.tvNet})};
 var openSerial=0,appCountry='';
+fetch('https://rtv-monitor.dyaltd.workers.dev/geo').then(function(r){return r.json()}).then(function(d){
+  if(/^[A-Z]{2}$/.test(d.cc)&&d.cc!=='XX')appCountry=d.cc;
+}).catch(function(){});
 function startOpenedChannel(c,serial){
   if(c.i!=='rossiya1')return start(c);
   stop();
