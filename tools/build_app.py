@@ -342,7 +342,7 @@ function startOpenedChannel(c,serial){
   stop();
   function play(country){
     if(cur!==c||serial!==openSerial)return;
-    if(['FR','CZ','BG','EE','MD','KZ'].indexOf(country)<0)return start(c);
+    if(['FR','CZ','BG','EE','MD','KZ','FI'].indexOf(country)<0)return start(c);
     var box=$('box');box.setAttribute('data-name',c.n);
     rutube(box,RT_FB[c.i],c.i,function(){
       if(cur===c&&serial===openSerial)start(c,0,true);
