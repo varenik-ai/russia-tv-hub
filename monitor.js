@@ -71,38 +71,7 @@
   function hasAlternate(ch) {
     return ALTS[ch] && !(ch === 'rossiya1' && SRC === 'app' && DEV === 'android' && window.appCountry === 'DE');
   }
-  // Real playback reports (DE/US, 11–18 Dec): the primary worker's
-  // Cinerama alternates failed almost every time for these channels.
-  var regionalWorkers = {
-    rossiya1: ['oak-valley.dyaltd.workers.dev', 'birch-creek.dyaltd.workers.dev', 'stream.russian-tv.com'],
-    ntv: ['birch-creek.dyaltd.workers.dev', 'oak-valley.dyaltd.workers.dev', 'stream.russian-tv.com'],
-    perviy: ['birch-creek.dyaltd.workers.dev', 'oak-valley.dyaltd.workers.dev', 'stream.russian-tv.com'],
-    rossiya24: ['birch-creek.dyaltd.workers.dev', 'oak-valley.dyaltd.workers.dev', 'stream.russian-tv.com']
-  };
-  function regionalRoute(ch, u, advance) {
-    var country = window.appCountry || '';
-    try { country = country || sessionStorage.getItem('rtv_cc'); } catch (e) {}
-    var workers = regionalWorkers[ch];
-    if (!workers || (country !== 'DE' && country !== 'US')) return null;
-    var url = new URL(u, location.href);
-    if (url.pathname !== '/stream') return null;
-    var index = workers.indexOf(url.hostname);
-    if (advance) {
-      if (index < 0 || !url.searchParams.has('rtv_route')) index = -1;
-      if (index >= workers.length - 1) return null;
-      index++;
-    } else {
-      if (url.searchParams.has('rtv_route')) return url.href;
-      index = 0;
-    }
-    url.hostname = workers[index];
-    url.searchParams.delete('alt');
-    url.searchParams.set('rtv_route', '1');
-    return url.href;
-  }
   function preferredUrl(ch, u) {
-    var regional = regionalRoute(ch, u, false);
-    if (regional) return regional;
     if (SPORIO[ch]) return /[?&]alt=\d+/.test(u) ? u : withAlt(u, pend[ch] != null ? pend[ch] : 1);
     if (hasAlternate(ch) && !altOf(u) && altEff(ch) > 0) return withAlt(u, altEff(ch));
     return u;
@@ -128,20 +97,6 @@
     send({ c: a.ch, o: 1, k: 's', w: a.w, x: a.fh, t: Date.now() - a.t0 });
   }
   function switchAlt(a) {
-    var regional = regionalRoute(a.ch, a.url, true);
-    if (regionalRoute(a.ch, a.url, false)) {
-      if (!regional || sw >= MAX_SW) return;
-      sw++;
-      setTimeout(function () {
-        if (cur !== a) return;
-        try {
-          if (a.hls) { a.hls.stopLoad(); a.hls.loadSource(regional); }
-          else if (a.video) { a.video.src = regional; a.video.load(); var p = a.video.play(); if (p && p.catch) p.catch(function () {}); }
-        } catch (e) {}
-      }, 300);
-      return;
-    }
-
     var n = hasAlternate(a.ch); if (!n || sw >= MAX_SW) return; sw++;
     var next = a.alt + 1 > n ? 0 : a.alt + 1; pend[a.ch] = next;
     var nu = withAlt(a.url, next);
