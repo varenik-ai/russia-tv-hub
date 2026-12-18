@@ -175,13 +175,14 @@ var RT_MAIN={pyatnica:'9f87a9a0cecbe773be6fddcbd93585ac',tv3:'7bf12d9c050f9a7ef3
   rossiya1:'2742a3c42be661ea732705f80adb7bdd',rossiya24:'ad6ba2e9e587406b29978b861b7b7dd1',kultura:'d0c0d69362edfbe706cb82d973439bb5',zvezda:'5ab908fccfac5bb43ef2b1e4182256b0',tv3:'7bf12d9c050f9a7ef3728db5730432ae',ntv:'c37cd74192c6bc3d6cd6077c0c4fd686',perviy:'c58f502c7bb34a8fcdd976b221fca292',muztv:'df6fe73494a26f74da51573fd97b9baa'},
   RT_LONG={kultura:1,zvezda:1,muztv:1},RT_QUICK={rossiya1:1,ntv:1},fbT=0,startT=0,cancelRutube=null;   /* 01.12.2026: у каналов со своими запасными HLS-источниками Rutube — второй запасной, через 55 с */
 /* Запуск RUTUBE подтверждает playing. Закрытие плеера отменяет незавершённое измерение. */
-function rtWatch(f,ch,onFailure){var t0=Date.now(),done=false,tm;function rep(ok,code){if(done)return;done=true;clearTimeout(tm);window.removeEventListener('message',on);if(!ok)onFailure();try{window.rtvMonSend&&window.rtvMonSend(ok?{c:ch,o:1,k:'s',w:'rutube.ru',x:'rutube.ru',t:Date.now()-t0}:{c:ch,o:0,k:'s',e:code,h:0,x:'rutube.ru',w:'rutube.ru'})}catch(e){}}
+function rtWatch(f,ch,onFailure){var t0=Date.now(),done=false,tm;function rep(ok,code){if(done)return;done=true;clearTimeout(tm);window.removeEventListener('message',on);if(!ok)onFailure(code);try{window.rtvMonSend&&window.rtvMonSend(ok?{c:ch,o:1,k:'s',w:'rutube.ru',x:'rutube.ru',t:Date.now()-t0}:{c:ch,o:0,k:'s',e:code,h:0,x:'rutube.ru',w:'rutube.ru'})}catch(e){}}
   function on(e){if(e.origin!=='https://rutube.ru'||!f.contentWindow||e.source!==f.contentWindow)return;var d=e.data;try{if(typeof d==='string')d=JSON.parse(d)}catch(x){return}if(!d||!d.type)return;
     if(d.type==='player:playOptionsLoaded'&&d.data&&d.data.playOptions&&d.data.playOptions.acl_access&&d.data.playOptions.acl_access.allowed===false)rep(false,'rt_blocked');
     else if(d.type==='player:changeState'&&d.data&&d.data.state==='playing')rep(true)}
   tm=setTimeout(function(){rep(false,'rt_timeout')},40000);window.addEventListener('message',on);return function(){done=true;clearTimeout(tm);window.removeEventListener('message',on)}}
-function rutube(box,id,ch,onFailure){box.innerHTML='';var f=document.createElement('iframe');f.src='https://rutube.ru/play/embed/'+id;f.setAttribute('allow','clipboard-write; autoplay; fullscreen; picture-in-picture; encrypted-media');f.setAttribute('allowfullscreen','');f.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;background:#000';box.appendChild(f);if(ch)cancelRutube=rtWatch(f,ch,function(){
+function rutube(box,id,ch,onFailure){box.innerHTML='';var f=document.createElement('iframe');f.src='https://rutube.ru/play/embed/'+id;f.setAttribute('allow','clipboard-write; autoplay; fullscreen; picture-in-picture; encrypted-media');f.setAttribute('allowfullscreen','');f.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;background:#000';box.appendChild(f);if(ch)cancelRutube=rtWatch(f,ch,function(code){
   if(onFailure)return onFailure();
+  if(ch==='rossiya1'&&code==='rt_timeout'){box.innerHTML='';rodnoePlayer(box,ch);return;}
   var a=document.createElement('a');a.href='https://rutube.ru/live/video/'+id+'/';a.target='_blank';a.rel='noopener noreferrer';
   a.textContent=['ru','uk','bg'].indexOf(lc)>=0?'Открыть на RUTUBE ↗':'Open on RUTUBE ↗';
   a.style.color='#fff';
