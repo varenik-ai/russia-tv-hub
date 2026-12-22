@@ -68,12 +68,22 @@
   function altSet(ch, a) { try { var o = JSON.parse(localStorage.getItem(KEYA) || '{}') || {}; if (a) o[ch] = { a: a, t: Date.now() }; else delete o[ch]; localStorage.setItem(KEYA, JSON.stringify(o)); } catch (x) {} }
   var pend = {};   // источник, выбранный при переключении на этой странице (в память; в localStorage попадает только после удачного запуска)
   function altEff(ch) { return pend[ch] != null ? pend[ch] : altGet(ch); }
-  function hasAlternate(ch) {
-    return ALTS[ch] && !(ch === 'rossiya1' && SRC === 'app' && DEV === 'android' && window.appCountry === 'DE');
+  function regionalPrimaryOnly(ch) {
+    var country = '';
+    try { country = sessionStorage.getItem('rtv_cc') || window.appCountry || ''; } catch (e) {}
+    return ['DE', 'US'].indexOf(country) >= 0 && ['rossiya1', 'ntv', 'perviy'].indexOf(ch) >= 0;
+  }
+  function primaryRecoveryWorker(ch, u) {
+    if (!regionalPrimaryOnly(ch)) return '';
+    if (ch === 'rossiya1' && DEV === 'android' && window.appCountry === 'DE') return '';
+    var host = hostOf(u), main = 'stream.russian-tv.com', birch = 'birch-creek.dyaltd.workers.dev';
+    // Keep the initial route. Subsequent network failures retry the measured primary sources.
+    return host === birch ? main : birch;
   }
   function preferredUrl(ch, u) {
+    if (regionalPrimaryOnly(ch) && !altOf(u)) return u;
     if (SPORIO[ch]) return /[?&]alt=\d+/.test(u) ? u : withAlt(u, pend[ch] != null ? pend[ch] : 1);
-    if (hasAlternate(ch) && !altOf(u) && altEff(ch) > 0) return withAlt(u, altEff(ch));
+    if (ALTS[ch] && !altOf(u) && altEff(ch) > 0) return withAlt(u, altEff(ch));
     return u;
   }
   window.rtvMonSend = function (p) { try { send(p); } catch (e) {} };   // 02.12.2026: для offline.js — отчёты о запуске эфира Rutube (iframe, мониторинг его иначе не видит)
@@ -83,6 +93,7 @@
     if (cur && !cur.done && cur.ch === ch && cur.url === url &&
         cur.hls === (hls || null) && cur.video === (video || null)) return;
     if (cur && cur.timer) clearTimeout(cur.timer);
+    if (cur && cur.ch !== ch) sw = 0;
     var alt = altOf(url);
     var a = cur = { ch: ch, url: url, alt: alt, w: hostOf(source || url) + (alt ? ':a' + alt : ''), hls: hls || null, video: video || null, t0: Date.now(), done: false, played: false, dropped: false, fh: '' };
     a.timer = setTimeout(function () { fail(a, 'timeout', 0, ''); }, ALTS[ch] ? ALT_TIMEOUT_MS : TIMEOUT_MS);   // 01.12.2026: возвращено 25 с — с 15 с (30.11) неудачи выросли с 9% до 30%: поток бросался за секунды до первого кадра. // 23.11.2026: где есть запасной источник, ждём 25 с, а не 40: средний первый кадр 4-9 с, а за 40 с зритель уходит
@@ -101,10 +112,21 @@
     delete pend[a.ch]; if (ALTS[a.ch]) altSet(a.ch, a.alt);   // запоминаем источник, с которым пошло (0 — сбрасываем)
     send({ c: a.ch, o: 1, k: 's', w: a.w, x: a.fh, t: Date.now() - a.t0 });
   }
-  function switchAlt(a) {
-    var n = hasAlternate(a.ch); if (!n || sw >= MAX_SW) return; sw++;
-    var next = a.alt + 1 > n ? 0 : a.alt + 1; pend[a.ch] = next;
+  function switchAlt(a, code, http) {
+    var n = ALTS[a.ch]; if (!n || sw >= MAX_SW) return;
+    // An explicit access denial or a provider placeholder is not a transient network problem.
+    var regional = regionalPrimaryOnly(a.ch);
+    var worker = regional && code !== 'stub' && http !== 403 && http !== 451 ? primaryRecoveryWorker(a.ch, a.url) : '';
+    if (regional && !worker) return;
+    sw++;
+    var next = worker ? 0 : (a.alt + 1 > n ? 0 : a.alt + 1);
+    pend[a.ch] = next;
     var nu = withAlt(a.url, next);
+    if (worker) {
+      var backup = new URL(nu, location.href);
+      backup.hostname = worker;
+      nu = backup.href;
+    }
     setTimeout(function () {
       if (cur !== a) return;
       try {
@@ -115,10 +137,10 @@
   }
   function fail(a, code, http, host) {
     if (!a) return;
-    if (a.done) { if (a.played && !a.dropped) { a.dropped = true; send({ c: a.ch, o: 0, k: 'd', e: code, h: http, x: host, w: a.w }); if (cur === a) switchAlt(a); } return; }
+    if (a.done) { if (a.played && !a.dropped) { a.dropped = true; send({ c: a.ch, o: 0, k: 'd', e: code, h: http, x: host, w: a.w }); if (cur === a) switchAlt(a, code, http); } return; }
     a.done = true; clearTimeout(a.timer);
     send({ c: a.ch, o: 0, k: 's', e: code, h: http, x: host, w: a.w });
-    if (cur === a) switchAlt(a);
+    if (cur === a) switchAlt(a, code, http);
   }
   // 23.11.2026: «зависание» без ошибки — видео идёт (не на паузе), но кадр не двигается STALL_S секунд (бесконечная буферизация).
   // Раньше переключение было только при фатальной ошибке hls.js; теперь: есть запасной источник — переключаемся, нет — перезапуск загрузки с живой точки.
