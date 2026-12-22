@@ -90,6 +90,11 @@
   // 01.12.2026: заглушки источников (видео-«затычка» вместо эфира) — неудача, а не успех: Ростелеком/Wink за пределами РФ отдаёт
   // zabava-block-htvod («Wink ещё не показывает видео на этой территории»), cinerama — /blocked/. Раньше такие запуски считались удачными.
   var STUB = /zabava-block|\/blocked\//i;
+  function isStub(url) {
+    if (!url) return false;
+    try { url = decodeURIComponent(url); } catch (e) {}
+    return STUB.test(url);
+  }
   function ok(a) {
     if (a && !a.done && a.stub) { fail(a, 'stub', 0, a.fh); return; }
     if (!a || a.done) return; a.done = true; a.played = true; clearTimeout(a.timer);
@@ -170,7 +175,11 @@
           this.on(H.Events.FRAG_LOADED, function (e, d) {
             if (!cur || cur.hls !== owner || !d || !d.frag || !d.frag.url) return;
             if (!cur.fh) cur.fh = hostOf(d.frag.url);
-            if (STUB.test(d.frag.url) && !cur.stub) { cur.stub = true; cur.fh = hostOf(d.frag.url); fail(cur, 'stub', 0, cur.fh); }   // заглушка: отчёт о неудаче и следующий источник
+            if (!cur.stub && (isStub(d.frag.url) || isStub(d.networkDetails && (d.networkDetails.responseURL || d.networkDetails.url)))) {
+              cur.stub = true; cur.fh = hostOf(d.frag.url);
+              fail(cur, 'stub', 0, cur.fh);
+              window.dispatchEvent(new CustomEvent('rtvStreamStub', { detail: cur.ch }));
+            }   // заглушка: отчёт о неудаче и следующий источник
           });
           this.on(H.Events.ERROR, function (e, d) {
             if (!cur || cur.hls !== owner || !d || !d.fatal) return;
